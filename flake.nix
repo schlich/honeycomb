@@ -67,11 +67,16 @@
 
         # `honeycomb sidebar`, `sessions`, `flower` and `hub apply` on a
         # fixture of Claude's sidebar, the hub on requests as Tailscale
-        # Serve passes them on, and `honeycomb-mcp` on a client's requests.
+        # Serve passes them on, `honeycomb-mcp` on a client's requests, and
+        # `census` and `prune` on a Git repository colocated with Jujutsu.
         runtime =
           pkgs.runCommand "honeycomb-runtime-check"
             {
-              nativeBuildInputs = [ pkgs.nushell ];
+              nativeBuildInputs = [
+                pkgs.nushell
+                pkgs.git
+                pkgs.jujutsu
+              ];
             }
             ''
               export HOME="$TMPDIR/home"

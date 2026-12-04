@@ -46,19 +46,61 @@ def worktrees [] {
   ^git worktree list --porcelain | split row "\n\n" | where $it != "" | skip 1 | each {|block|
     let fields = ($block | lines | parse --regex '^(?<key>\S+) ?(?<value>.*)$')
     let path = ($fields | where key == worktree | get 0.value)
-    { path: $path, branch: ($fields | where key == branch | get 0?.value | default "" | str replace "refs/heads/" "") }
+    {
+      path: $path
+      branch: ($fields | where key == branch | get 0?.value | default "" | str replace "refs/heads/" "")
+      head: ($fields | where key == HEAD | get 0?.value | default "")
+    }
   } | where {|tree| ($tree.path | path basename) != "__integration" }
 }
 
-# Open luvus tasks for this repository, when luvus runs here.
-def open-tasks [] {
+# Worktrees on no branch whose commit trunk already holds: what is left when
+# a delivered branch is deleted but its worktree is not.
+def detached-delivered [trees: list, trunk: string] {
+  $trees | where {|tree|
+    $tree.branch == "" and $tree.head != "" and (^git merge-base --is-ancestor $tree.head $trunk | complete).exit_code == 0
+  }
+}
+
+# This repository's luvus tasks, when luvus runs here.
+def repo-tasks [] {
   if (which luvus | is-empty) { return [] }
   let listed = (^luvus task list | complete)
   if $listed.exit_code != 0 { return [] }
   let root = (^git rev-parse --path-format=absolute --git-common-dir | str trim)
   try {
-    $listed.stdout | from json | get result.tasks | where {|task| ($task.project?.root? | default $root) == $root and $task.status in [queued running review blocked] }
+    $listed.stdout | from json | get result.tasks | where {|task| ($task.project?.root? | default $root) == $root }
   } catch { [] }
+}
+
+def open-tasks [] {
+  repo-tasks | where status in [queued running review blocked]
+}
+
+# Leases luvus still holds for this repository's finished tasks. A task that
+# merges without `luvus task done` keeps its leases, which go on holding its
+# worktree and its paths against every later task.
+def stale-leases [] {
+  if (which luvus | is-empty) { return [] }
+  let finished = (repo-tasks | where status in [done merged] | get id)
+  if ($finished | is-empty) { return [] }
+  let listed = (^luvus lease list | complete)
+  if $listed.exit_code != 0 { return [] }
+  try { $listed.stdout | from json | get result.leases | where task in $finished } catch { [] }
+}
+
+# Changes nothing points at: not in trunk, and neither a bookmark nor a
+# workspace's working copy leads to them. They are work made outside any
+# topic, so no branch, worktree or task counts them; each needs a task or
+# abandoning. Empty when this is not a jj repository.
+def strays [] {
+  if (which jj | is-empty) or (^jj root | complete).exit_code != 0 { return [] }
+  let revset = "heads(mutable() & ~::trunk() & ~::bookmarks() & ~::working_copies() & ~empty())"
+  let listed = (^jj log --no-pager --no-graph --ignore-working-copy -r $revset -T 'change_id.short(8) ++ "\t" ++ description.first_line() ++ "\n"' | complete)
+  if $listed.exit_code != 0 { return [] }
+  $listed.stdout | lines | where $it != "" | parse "{change}\t{description}" | each {|row|
+    { change: $row.change, description: ($row.description | default "" | if $in == "" { "(no description)" } else { $in }) }
+  }
 }
 
 # luvus's open workspaces, when luvus runs here.
@@ -283,8 +325,10 @@ def "main census" [
   let open = ($branches | where not delivered | get name)
   let tasks = (open-tasks)
   let spaces = (luvus-workspaces)
+  let stray = (strays)
   let rows = [
     { collection: "open topics", count: ($open | length), members: $open }
+    { collection: "stray changes", count: ($stray | length), members: ($stray | each {|row| $"($row.change) ($row.description)" }) }
     { collection: "worktrees", count: ($trees | length), members: ($trees | get path | path basename) }
     { collection: "open tasks", count: ($tasks | length), members: ($tasks | each {|task| $"($task.id) ($task.status)" }) }
     { collection: "luvus workspaces", count: ($spaces | length), members: ($spaces | get name) }
@@ -295,22 +339,38 @@ def "main census" [
   } else { [] }
   let rows = ($rows | append $claude | insert over {|row| $row.count > $limit })
   let delivered = ($branches | where delivered | get name)
-  let result = { limit: $limit, collections: $rows, delivered: $delivered }
+  let leftover = (detached-delivered $trees (trunk) | get path)
+  let leases = (stale-leases | get id)
+  let result = { limit: $limit, collections: $rows, delivered: $delivered, leftover_worktrees: $leftover, stale_leases: $leases }
   if $json { return ($result | to json) }
   let shown = ($rows | where {|row| not ($row.collection | str starts-with "Claude") or $row.over })
   print ($shown | each {|row| $"($row.collection): ($row.count) of ($limit)(if $row.over { '  over: finish or park one before starting another' } else { '' })" } | str join "\n")
-  if ($delivered | is-not-empty) {
-    print $"($delivered | length) branches are already on (trunk); `honeycomb prune` lists them."
+  if ($delivered | is-not-empty) or ($leftover | is-not-empty) or ($leases | is-not-empty) {
+    print $"Already delivered: ($delivered | length) branches, ($leftover | length) worktrees on no branch, ($leases | length) leases of finished tasks; `honeycomb prune` lists them."
+  }
+  if ($stray | is-not-empty) {
+    print "Stray changes sit on no bookmark or workspace: give each a task or abandon it."
   }
   if ($claude | where {|row| $row.count > $limit } | is-not-empty) {
     print "`honeycomb sessions` lists the Claude sessions to archive."
   }
 }
 
-# Remove the branches trunk already holds, with their worktrees and the luvus
-# workspaces open on them. Lists them unless --yes is given. A worktree with
-# uncommitted work, or one luvus says is in use, is left alone, and so is its
-# branch.
+# Remove a worktree trunk already holds, unless it has uncommitted work or
+# luvus says it is in use.
+def remove-worktree [path: string] {
+  if ((git-lines -C $path status --porcelain) | is-not-empty) { return { ok: false, note: "uncommitted work" } }
+  let managed = ($path | str contains "/.luvus/worktrees/") and (which luvus | is-not-empty)
+  let removed = if $managed { ^luvus worktree remove $path | complete } else { ^git worktree remove $path | complete }
+  if $removed.exit_code == 0 { close-luvus-workspace $path }
+  { ok: ($removed.exit_code == 0), note: (if $removed.exit_code == 0 { "" } else { $removed.stdout + $removed.stderr | str trim | lines | last | default "in use" }) }
+}
+
+# Remove what trunk already holds: delivered branches with their worktrees
+# and the luvus workspaces open on them, worktrees left on no branch at a
+# delivered commit, and the leases finished tasks still hold. Lists them
+# unless --yes is given. A worktree with uncommitted work, or one luvus says
+# is in use, is left alone, and so is its branch.
 def "main prune" [
   --yes # Remove them instead of listing them.
 ] {
@@ -318,31 +378,35 @@ def "main prune" [
   let current = (^git branch --show-current | str trim)
   let trees = (worktrees)
   let delivered = (branches | where delivered and name != $current | get name)
-  if ($delivered | is-empty) { print $"Nothing to prune: no branch is already on ($trunk)."; return }
   let plan = ($delivered | each {|name| { branch: $name, worktree: ($trees | where branch == $name | get 0?.path) } })
-  if not $yes {
-    print ($plan | each {|row| $"($row.branch)(if $row.worktree != null { $'  with ($row.worktree)' } else { '' })" } | str join "\n")
-    print $"\n($plan | length) branches are already on ($trunk). `honeycomb prune --yes` removes them."
+  let leftover = (detached-delivered $trees $trunk | get path)
+  let leases = (stale-leases)
+  if ($plan | is-empty) and ($leftover | is-empty) and ($leases | is-empty) {
+    print $"Nothing to prune: nothing is already on ($trunk)."
     return
   }
+  if not $yes {
+    let lines = ($plan | each {|row| $"($row.branch)(if $row.worktree != null { $'  with ($row.worktree)' } else { '' })" }
+      | append ($leftover | each {|path| $"($path)  on no branch" })
+      | append ($leases | each {|lease| $"lease ($lease.id) of finished task ($lease.task)" }))
+    print ($lines | str join "\n")
+    print $"\n($plan | length) branches, ($leftover | length) worktrees on no branch and ($leases | length) leases are already done with. `honeycomb prune --yes` removes them."
+    return
+  }
+  # First, so a stale lease no longer holds the worktrees removed below.
+  let released = ($leases | each {|lease| (^luvus lease release $lease.id | complete).exit_code == 0 } | where $it | length)
   let done = ($plan | each {|row|
-    let tree = if $row.worktree == null {
-      { ok: true, note: "" }
-    } else if ((git-lines -C $row.worktree status --porcelain) | is-not-empty) {
-      { ok: false, note: "uncommitted work" }
-    } else {
-      let managed = ($row.worktree | str contains "/.luvus/worktrees/") and (which luvus | is-not-empty)
-      let removed = if $managed { ^luvus worktree remove $row.worktree | complete } else { ^git worktree remove $row.worktree | complete }
-      if $removed.exit_code == 0 { close-luvus-workspace $row.worktree }
-      { ok: ($removed.exit_code == 0), note: (if $removed.exit_code == 0 { "" } else { $removed.stdout + $removed.stderr | str trim | lines | last | default "in use" }) }
-    }
+    let tree = if $row.worktree == null { { ok: true, note: "" } } else { remove-worktree $row.worktree }
     # -D is safe here: trunk holds every commit of a delivered branch.
     let branch = if $tree.ok { (^git branch -D $row.branch | complete).exit_code == 0 } else { false }
-    { branch: $row.branch, removed: $branch, kept_because: $tree.note }
-  })
-  print $"Removed ($done | where removed | length) of ($done | length) branches."
+    { name: $row.branch, removed: $branch, kept_because: $tree.note }
+  } | append ($leftover | each {|path|
+    let tree = (remove-worktree $path)
+    { name: $path, removed: $tree.ok, kept_because: $tree.note }
+  }))
+  print $"Removed ($done | where removed | length) of ($done | length) branches and worktrees; released ($released) of ($leases | length) leases."
   let kept = ($done | where not removed)
-  if ($kept | is-not-empty) { print ($kept | each {|row| $"kept ($row.branch): ($row.kept_because)" } | str join "\n") }
+  if ($kept | is-not-empty) { print ($kept | each {|row| $"kept ($row.name): ($row.kept_because)" } | str join "\n") }
 }
 
 # File Claude's sessions under the seven areas. The sidebar becomes Home and

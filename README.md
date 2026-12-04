@@ -90,12 +90,16 @@ work is under way is counted by the `honeycomb` command, in any Git
 repository:
 
 - `honeycomb census` counts the open topics (branches trunk does not hold
-  yet), the task worktrees, the open luvus tasks and luvus's workspaces, and
-  Claude's live sessions in each area, and says which pass six.
-- `honeycomb prune` lists the branches trunk already holds, with their
-  worktrees, and `--yes` removes them and closes the luvus workspaces open on
-  them. It leaves a worktree with uncommitted work, or one luvus says is in
-  use.
+  yet), the stray changes (in a Jujutsu repository, changes off trunk that no
+  bookmark or workspace leads to, which no other count sees), the task
+  worktrees, the open luvus tasks and luvus's workspaces, and Claude's live
+  sessions in each area, and says which pass six.
+- `honeycomb prune` lists what trunk already holds: the delivered branches
+  with their worktrees, worktrees left on no branch at a delivered commit,
+  and leases that finished luvus tasks still hold. `--yes` removes them and
+  closes the luvus workspaces open on them. It leaves a worktree with
+  uncommitted work, or one luvus says is in use. A delivery tool can run it
+  last, so nothing it delivered stays behind.
 - `jj topics` lists the same open topics in a Jujutsu repository.
 
 `honeycomb-mcp` (`runtime/mcp.nu`) offers the same command to agents as an

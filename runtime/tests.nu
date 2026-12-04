@@ -88,6 +88,68 @@ def mcp-tests [mcp: path, script: path, areas: path, home: path, expected_sessio
   ] | flatten
 }
 
+# `census` and `prune` on a Git repository colocated with Jujutsu: a
+# delivered branch with its worktree, an open branch, worktrees left on no
+# branch at a delivered commit (one of them with uncommitted work), and a
+# change nothing points at.
+def prune-tests [script: path, home: path] {
+  if (which git | is-empty) or (which jj | is-empty) { return [] }
+  let base = ($home | path join prune)
+  let repo = ($base | path join repo)
+  let origin = ($base | path join origin.git)
+  let tree = {|name| $base | path join $name }
+  mkdir $repo
+  with-env {
+    GIT_AUTHOR_NAME: test, GIT_AUTHOR_EMAIL: test@example.invalid
+    GIT_COMMITTER_NAME: test, GIT_COMMITTER_EMAIL: test@example.invalid
+    JJ_USER: test, JJ_EMAIL: test@example.invalid
+  } {
+    let commit = {|file: string|
+      $file | save --force ($repo | path join $file)
+      ^git -C $repo add $file
+      ^git -C $repo commit --quiet -m $file
+    }
+    ^git init --quiet --bare $origin
+    ^git -C $repo init --quiet -b main
+    do $commit base
+    ^git -C $repo switch --quiet -c done
+    do $commit delivered
+    ^git -C $repo switch --quiet main
+    ^git -C $repo merge --quiet --ff-only done
+    ^git -C $repo switch --quiet -c wip
+    do $commit open
+    ^git -C $repo switch --quiet main
+    ^git -C $repo remote add origin $origin
+    ^git -C $repo push --quiet origin main
+    ^git -C $repo fetch --quiet origin
+    ^git -C $repo worktree add --quiet (do $tree wt-done) done
+    ^git -C $repo worktree add --quiet (do $tree wt-wip) wip
+    ^git -C $repo worktree add --quiet --detach (do $tree wt-left) main
+    ^git -C $repo worktree add --quiet --detach (do $tree wt-dirty) main
+    "kept" | save ((do $tree wt-dirty) | path join notes)
+    do { cd $repo; ^jj git init --quiet --colocate o+e>| ignore }
+    do { cd $repo; ^jj new --quiet 'trunk()' -m stray o+e>| ignore }
+    "stray" | save ($repo | path join stray)
+    do { cd $repo; ^jj new --quiet 'trunk()' o+e>| ignore }
+  }
+  let honeycomb = {|args: list<string>| do { cd $repo; ^nu --no-config-file $script ...$args | complete } }
+  let census = (do $honeycomb [census --json])
+  if $census.exit_code != 0 { print $census.stderr; return ["census runs in a jj repository"] }
+  let counted = ($census.stdout | from json)
+  let count_of = {|name| $counted.collections | where collection == $name | get 0.count }
+  let pruned = (do $honeycomb [prune --yes])
+  if $pruned.exit_code != 0 { print $pruned.stderr; return ["prune --yes runs"] }
+  let branches = (^git -C $repo branch --format "%(refname:short)" | lines)
+  [
+    (expect "census counts the open branch as a topic" (do $count_of "open topics") 1)
+    (expect "census counts a change nothing points at" [(do $count_of "stray changes") ($counted.collections | where collection == "stray changes" | get 0.members.0 | str ends-with " stray")] [1 true])
+    (expect "census lists worktrees left on no branch at a delivered commit" ($counted.leftover_worktrees | each { path basename } | sort) [wt-dirty wt-left])
+    (expect "prune removes the delivered branch and keeps the open one" ($branches | sort) [main wip])
+    (expect "prune removes the delivered worktrees, and only those" ([wt-done wt-left wt-wip wt-dirty] | each {|name| do $tree $name | path exists }) [false false true true])
+    (expect "prune says why it kept a worktree" ($pruned.stdout | str contains "uncommitted work") true)
+  ] | flatten
+}
+
 def section [id: string, kind: string, name: string] {
   {
     id: $id, kind: $kind, v: 2, name: $name, order: 0, sortBy: recency, ascending: false
@@ -248,6 +310,7 @@ def main [
   ] | flatten)
 
   let failures = $failures | append (if $server == null { [] } else { hub-tests $server $http_nu $home })
+  let failures = $failures | append (prune-tests $script $home)
 
   let failures = $failures | append (if $mcp == null { [] } else {
     let expected = (^nu --no-config-file $script sessions --json --config $config --root $root --areas $areas | complete | get stdout | from json)
