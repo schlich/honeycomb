@@ -1,7 +1,7 @@
 # honeycomb: the rule of six for what accumulates while work is under way
 # (README.md).
 #
-#   census    this repository's open topics, worktrees and tasks, luvus's
+#   comb      this repository's open topics, worktrees and tasks, luvus's
 #             workspaces, and Claude's sessions per area, against six
 #   prune     remove the branches trunk already holds, with their worktrees
 #             and the luvus workspaces open on them
@@ -317,7 +317,7 @@ def plan-from [config: path, root: path, areas: list] {
 
 # Count this repository's open topics, worktrees and tasks, luvus's
 # workspaces, and Claude's live sessions per area against six.
-def "main census" [
+def "main comb" [
   --json # Print the counts as JSON.
 ] {
   let branches = (branches)
@@ -693,5 +693,5 @@ def "main sessions" [
 }
 
 def main [] {
-  print "Usage: honeycomb (census [--json] | prune [--yes] | sidebar [--apply] | sessions [--archive] | flower | hub sync | hub apply ACTIONS)"
+  print "Usage: honeycomb (comb [--json] | prune [--yes] | sidebar [--apply] | sessions [--archive] | flower | hub sync | hub apply ACTIONS)"
 }

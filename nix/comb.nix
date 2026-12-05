@@ -16,6 +16,9 @@ let
     "flake.nix"
     "flake.lock"
     "default.nix"
+    "devenv.nix"
+    "devenv.yaml"
+    "devenv.lock"
     ".github"
     ".agents"
   ];

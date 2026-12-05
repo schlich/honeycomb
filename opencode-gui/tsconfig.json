@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "preserveSymlinks": true,
+    "types": ["node"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "env.d.ts",
+    "plugin/gui.tsx",
+    "plugin/index.ts",
+    "plugin/model.ts",
+    "plugin/rpc.ts",
+    "plugin/runner.ts"
+  ]
+}

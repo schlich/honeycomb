@@ -10,11 +10,12 @@ This flake holds the model and the tools that keep it:
 | Output                 | What it is                                                  |
 | ---------------------- | ----------------------------------------------------------- |
 | `lib`                  | the arithmetic, keys, areas and audit (`nix/default.nix`)   |
-| `lib.census`           | counters for a repository's collections (`nix/census.nix`)  |
-| `packages.honeycomb`   | the `honeycomb` command and its MCP server (`runtime`)      |
-| `overlays.default`     | the same command, built from the consumer's `pkgs`          |
-| `nixosModules.hub`     | the phone's hub on loopback (`runtime/hub`)                 |
-| `checks`               | the arithmetic's tests, the runtime's tests, its own census |
+| `lib.comb`             | counters for a repository's collections (`nix/comb.nix`)    |
+| `packages.honeycomb`      | the `honeycomb` command and its MCP server (`runtime`)            |
+| `packages.opencode-plugin`| the OpenCode 2 plugin and desktop GUI (`.opencode/plugins/honeycomb`) |
+| `overlays.default`        | the same command, built from the consumer's `pkgs`                |
+| `nixosModules.hub`        | the phone's hub on loopback (`runtime/hub`)                       |
+| `checks`                  | the arithmetic's tests, runtime tests, OpenCode plugin, own comb  |
 
 The [dotfiles](https://github.com/schlich/dotfiles) are its main consumer:
 niri's binds, the input stack and the flake's input groups are built on it.
@@ -85,11 +86,11 @@ most: six open topics, six changes to a topic, six working copies.
 
 ## While work is under way
 
-A census in a flake counts what is written down. What accumulates while
+A comb in a flake counts what is written down. What accumulates while
 work is under way is counted by the `honeycomb` command, in any Git
 repository:
 
-- `honeycomb census` counts the open topics (branches trunk does not hold
+- `honeycomb comb` counts the open topics (branches trunk does not hold
   yet), the stray changes (in a Jujutsu repository, changes off trunk that no
   bookmark or workspace leads to, which no other count sees), the task
   worktrees, the open luvus tasks and luvus's workspaces, and Claude's live
@@ -104,7 +105,7 @@ repository:
 
 `honeycomb-mcp` (`runtime/mcp.nu`) offers the same command to agents as an
 MCP server over stdio, so an agent can check the counts before it starts
-another topic. Its five tools are `census`, `prune`, `sessions`, `sidebar` and
+another topic. Its five tools are `comb`, `prune`, `sessions`, `sidebar` and
 `flower`. Each runs the command in its own process, in the project the client
 opened or in a `directory` the call names. Only `prune` can change anything,
 and only when it is called with `yes`. Writing the sidebar and archiving
@@ -114,6 +115,35 @@ for both. To register it with Claude Code:
 ```nu
 claude mcp add --scope user honeycomb -- honeycomb-mcp
 ```
+
+### OpenCode
+
+The OpenCode 2 plugin in `.opencode/plugins/honeycomb` gives the agent the
+same five tools (`honeycomb_comb`, `honeycomb_prune`, `honeycomb_sessions`,
+`honeycomb_sidebar`, `honeycomb_flower`, skipped if a `honeycomb` MCP server
+is already configured) and adds a **Honeycomb** desktop GUI panel (`mod+shift+h`,
+`/honeycomb`) and an over-six composer pill:
+
+- **Comb** (`1`): seats this repository's six collections (open topics,
+  stray changes, worktrees, open tasks, luvus workspaces, and prunable
+  delivered items) around the repo centre; drill in with `h l y u n m` / `i`,
+  back out with `o` / `Esc`, page with `j` / `k`, and prune delivered items
+  with `p`.
+- **Areas** (`2`): the seven-area flower (Home at the centre and the six areas
+  around it) with each area's sessions, tasks, windows and notes.
+- **Composer pill**: appears above the composer only when a repository
+  collection passes six, listing the over-six counts and opening the panel.
+
+Install globally from the flake (with `honeycomb` baked in, so nothing is
+needed on `PATH`):
+
+```sh
+nix build github:schlich/honeycomb#opencode-plugin -o ~/.config/opencode/plugins/honeycomb
+```
+
+Or build from a checkout (`npm ci && npm run build` in `opencode-gui/`) and
+list `.opencode/plugins/honeycomb` under `plugins` in
+`~/.config/opencode/opencode.json`.
 
 ## Seven areas
 
@@ -212,9 +242,9 @@ hexagons:
 - `flower` and `resolve` for seating members and following an address.
 - `crowded` and `depth` for finding cells over six and sizing their split.
 
-## The census
+## The comb
 
-`lib.census` (`nix/census.nix`) counts a repository's collections, each as
+`lib.comb` (`nix/comb.nix`) counts a repository's collections, each as
 `"kind:name" = count`:
 
 - `directories { root; }` every directory's members, as `dir:PATH`;
@@ -226,13 +256,13 @@ hexagons:
 A directory is a cell too, and what it holds for itself is its centre, not
 a member: what describes it, its manifest and lock, and what a forge or an
 agent looks for at that path (`centre`: `README.md`, `AGENTS.md`,
-`CLAUDE.md`, `flake.nix`, `flake.lock`, `default.nix`, `.github`,
-`.agents`). The centre takes no seat, the way home sits inside the six
-areas, but a directory in it is still counted in turn. Other hidden entries
-are left out. A repository changes either list with
-`directories { root; centre = census.centre ++ [ "LICENSE" ]; }`, or seats a
-hidden entry with `hiddenButCounted`; `seating` shows how one directory's
-entries are sorted.
+`CLAUDE.md`, `flake.nix`, `flake.lock`, `default.nix`, `devenv.nix`,
+`devenv.yaml`, `devenv.lock`, `.github`, `.agents`). The centre takes no
+seat, the way home sits inside the six areas, but a directory in it is still
+counted in turn. Other hidden entries are left out. A repository changes
+either list with `directories { root; centre = comb.centre ++ [ "LICENSE" ]; }`,
+or seats a hidden entry with `hiddenButCounted`; `seating` shows how one
+directory's entries are sorted.
 
 A repository merges the counts that apply to it and compares them with its
 baseline of debts, using `audit`, `clean`, `report` and `growth`:
@@ -241,8 +271,8 @@ baseline of debts, using `audit`, `clean`, `report` and `growth`:
 let
   honeycomb = inputs.honeycomb.lib;
   result = honeycomb.audit {
-    census =
-      honeycomb.census.directories { root = ./.; } // honeycomb.census.flakeInputs ./flake.lock;
+    comb =
+      honeycomb.comb.directories { root = ./.; } // honeycomb.comb.flakeInputs ./flake.lock;
     baseline = import ./baseline.nix;
   };
 in
@@ -261,8 +291,8 @@ Once a collection is regrouped and its entry removed, the limit is firm.
 
 The baseline is therefore the list of debts. Pay one off by grouping its
 members under names a person would look for, not by splitting files
-alphabetically. This repository's own census has no debts.
+alphabetically. This repository's own comb has no debts.
 
 Collections that only exist at runtime (branches, worktrees, agent sessions,
-luvus tasks, windows in a workspace) are not in a flake, so a census cannot
-see them; the `honeycomb` command counts those.
+luvus tasks, windows in a workspace) are not in a flake, so a static comb
+cannot see them; the `honeycomb` command counts those.

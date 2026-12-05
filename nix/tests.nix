@@ -1,7 +1,7 @@
 { lib }:
 let
   honeycomb = import ./. { inherit lib; };
-  census = import ./census.nix { inherit lib; };
+  comb = import ./comb.nix { inherit lib; };
   inherit (honeycomb)
     hex
     origin
@@ -272,7 +272,7 @@ in
 
   testAuditSortsEachKindOfDrift = {
     expr = honeycomb.audit {
-      census = {
+      comb = {
         fine = 6;
         fresh = 7;
         bigger = 10;
@@ -296,7 +296,7 @@ in
   };
 
   testTheCentreTakesNoSeatButIsStillCounted = {
-    expr = census.seating { } {
+    expr = comb.seating { } {
       "README.md" = "regular";
       "flake.nix" = "regular";
       "default.nix" = "regular";
@@ -324,7 +324,7 @@ in
 
   testARepositoryCanSeatWhatTheCentreLeavesOut = {
     expr =
-      census.seating
+      comb.seating
         {
           centre = [ ];
           hiddenButCounted = [ ".config" ];
