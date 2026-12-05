@@ -1,0 +1,4637 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><title>Honeycomb · Dual-Topology Plugin Workbench</title><style>
+:root {
+  color-scheme: light dark;
+
+  --hc-surface-light: #f4ecdf;
+  --hc-surface-dark: #1d1915;
+  --hc-surface-2-light: #ebe0cd;
+  --hc-surface-2-dark: #27211b;
+  --hc-ink-light: #231d16;
+  --hc-ink-dark: #f1e9dc;
+  --hc-muted-light: #6b5f50;
+  --hc-muted-dark: #a69987;
+  --hc-border-light: #d7c5a6;
+  --hc-border-dark: #3d3329;
+  --hc-honey-light: #b67809;
+  --hc-honey-dark: #ebb33c;
+  --hc-honey-soft-light: #f7df9d;
+  --hc-honey-soft-dark: #4f3b16;
+  --hc-over-light: #b8371c;
+  --hc-over-dark: #ff7a59;
+  --hc-ok-light: #2b7a4b;
+  --hc-ok-dark: #54c082;
+  --hc-axis-x-light: #c46818;
+  --hc-axis-x-dark: #f09a43;
+  --hc-axis-y-light: #1e7f74;
+  --hc-axis-y-dark: #49c5b6;
+  --hc-axis-z-light: #4e5db8;
+  --hc-axis-z-dark: #8c9bff;
+
+  --hc-surface: var(--card, var(--hc-surface-light));
+  --hc-surface-2: var(--secondary, var(--hc-surface-2-light));
+  --hc-ink: var(--foreground, var(--hc-ink-light));
+  --hc-muted: var(--muted-foreground, var(--hc-muted-light));
+  --hc-border: var(--border, var(--hc-border-light));
+  --hc-honey: var(--warning, var(--hc-honey-light));
+  --hc-honey-soft: var(--warning-surface, var(--hc-honey-soft-light));
+  --hc-over: var(--destructive, var(--hc-over-light));
+  --hc-ok: var(--success, var(--hc-ok-light));
+  --hc-axis-x: var(--hc-axis-x-light);
+  --hc-axis-y: var(--hc-axis-y-light);
+  --hc-axis-z: var(--hc-axis-z-light);
+  --hc-radius: var(--radius, 10px);
+  --hc-font: var(--font-sans, system-ui, -apple-system, sans-serif);
+  --hc-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --hc-surface: var(--card, var(--hc-surface-dark));
+    --hc-surface-2: var(--secondary, var(--hc-surface-2-dark));
+    --hc-ink: var(--foreground, var(--hc-ink-dark));
+    --hc-muted: var(--muted-foreground, var(--hc-muted-dark));
+    --hc-border: var(--border, var(--hc-border-dark));
+    --hc-honey: var(--warning, var(--hc-honey-dark));
+    --hc-honey-soft: var(--warning-surface, var(--hc-honey-soft-dark));
+    --hc-over: var(--destructive, var(--hc-over-dark));
+    --hc-ok: var(--success, var(--hc-ok-dark));
+    --hc-axis-x: var(--hc-axis-x-dark);
+    --hc-axis-y: var(--hc-axis-y-dark);
+    --hc-axis-z: var(--hc-axis-z-dark);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --hc-surface: var(--card, light-dark(var(--hc-surface-light), var(--hc-surface-dark)));
+    --hc-surface-2: var(--secondary, light-dark(var(--hc-surface-2-light), var(--hc-surface-2-dark)));
+    --hc-ink: var(--foreground, light-dark(var(--hc-ink-light), var(--hc-ink-dark)));
+    --hc-muted: var(--muted-foreground, light-dark(var(--hc-muted-light), var(--hc-muted-dark)));
+    --hc-border: var(--border, light-dark(var(--hc-border-light), var(--hc-border-dark)));
+    --hc-honey: var(--warning, light-dark(var(--hc-honey-light), var(--hc-honey-dark)));
+    --hc-honey-soft: var(--warning-surface, light-dark(var(--hc-honey-soft-light), var(--hc-honey-soft-dark)));
+    --hc-over: var(--destructive, light-dark(var(--hc-over-light), var(--hc-over-dark)));
+    --hc-ok: var(--success, light-dark(var(--hc-ok-light), var(--hc-ok-dark)));
+    --hc-axis-x: light-dark(var(--hc-axis-x-light), var(--hc-axis-x-dark));
+    --hc-axis-y: light-dark(var(--hc-axis-y-light), var(--hc-axis-y-dark));
+    --hc-axis-z: light-dark(var(--hc-axis-z-light), var(--hc-axis-z-dark));
+  }
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--hc-font);
+  color: var(--hc-ink);
+}
+.proto-shell {
+  width: 100%;
+  max-width: 960px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+</style><script type="module">import { rocket } from 'https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.5/bundles/datastar-rocket.js'
+// Honeycomb Canonical Geometry & Navigation Primitives
+// Direct JS parity with nix/default.nix — zero external dependencies.
+
+const LIMIT = 6
+
+/** Pointy-top compass directions clockwise from East. */
+const COMPASS = ['e', 'se', 'sw', 'w', 'nw', 'ne']
+
+/** Axial coordinates (q grows east, r grows south-east). */
+const AXIAL = {
+  e:  [1, 0],
+  se: [0, 1],
+  sw: [-1, 1],
+  w:  [-1, 0],
+  nw: [0, -1],
+  ne: [1, -1],
+}
+
+/** Canonical right-hand hexagonal key ring around J/K. */
+const DIR_KEY = { e: 'l', se: 'm', sw: 'n', w: 'h', nw: 'y', ne: 'u' }
+const KEY_DIR = { l: 'e', m: 'se', n: 'sw', h: 'w', y: 'nw', u: 'ne' }
+const DIR_ARROW = { e: '→', se: '↘', sw: '↙', w: '←', nw: '↖', ne: '↗' }
+
+/** Three orthogonal axes crossing a cell (matches nix/default.nix `axes`). */
+const AXIS_ENDS = {
+  x: { plus: 'e',  minus: 'w',  vec: [1, 0, 0], colorVar: '--_axis-x' },
+  y: { plus: 'nw', minus: 'se', vec: [0, 1, 0], colorVar: '--_axis-y' },
+  z: { plus: 'sw', minus: 'ne', vec: [0, 0, 1], colorVar: '--_axis-z' },
+}
+const AXIS_ORDER = ['x', 'y', 'z']
+
+const SQRT3 = Math.sqrt(3)
+const ISO_Y = SQRT3 / 2
+
+function mod(n, m) {
+  return ((n % m) + m) % m
+}
+
+function indexOfDir(dir) {
+  return COMPASS.indexOf(dir)
+}
+
+/** Turn a compass direction clockwise by sixths of a circle. */
+function turn(sixths, dir) {
+  const idx = indexOfDir(dir)
+  if (idx < 0) throw new Error(`honeycomb: unknown direction "${dir}"`)
+  return COMPASS[mod(idx + sixths, LIMIT)]
+}
+
+function opposite(dir) {
+  return turn(3, dir)
+}
+
+/** Signed step along an axis ('x' | 'y' | 'z'). */
+function step(axis, sign) {
+  const ends = AXIS_ENDS[axis]
+  if (!ends) throw new Error(`honeycomb: unknown axis "${axis}"`)
+  return sign >= 0 ? ends.plus : ends.minus
+}
+
+const axisSignToDir = step
+
+/** Axis and sign for a compass direction (e.g. 'ne' -> { axis: 'z', sign: -1 }). */
+function axisOf(dir) {
+  for (const axis of AXIS_ORDER) {
+    if (AXIS_ENDS[axis].plus === dir) return { axis, sign: 1 }
+    if (AXIS_ENDS[axis].minus === dir) return { axis, sign: -1 }
+  }
+  return null
+}
+
+const dirToAxisSign = axisOf
+
+/** Project a 3D lattice point (x, y, z) along the (1, 1, 1) diagonal onto axial hex (q, r). */
+function project({ x = 0, y = 0, z = 0 }) {
+  return {
+    q: x - z,
+    r: z - y,
+  }
+}
+
+/** Minimal-step 3D lift of an axial cell (q, r) — matches nix/default.nix `lift`. */
+function lift({ q = 0, r = 0 }) {
+  const sorted = [-q, r, 0].sort((a, b) => a - b)
+  const along = sorted[1]
+  return {
+    x: q + along,
+    y: along - r,
+    z: along,
+  }
+}
+
+/** Rotate an axis assignment clockwise by thirds of a circle (120 deg per step). */
+function rotate(thirds, assignment) {
+  const out = {}
+  for (const axis of AXIS_ORDER) {
+    const dest = axisOf(turn(2 * thirds, AXIS_ENDS[axis].plus)).axis
+    out[dest] = assignment[axis]
+  }
+  return out
+}
+
+/**
+ * Given a 120-degree rotation count (0, 1, 2), returns which semantic axis
+ * ('x' | 'y' | 'z') is currently mapped onto each physical cube axis (x, y, z).
+ */
+function axisRolesFor(rotation) {
+  const r = mod(rotation || 0, 3)
+  return {
+    x: AXIS_ORDER[mod(0 - r, 3)],
+    y: AXIS_ORDER[mod(1 - r, 3)],
+    z: AXIS_ORDER[mod(2 - r, 3)],
+  }
+}
+
+/** Seat up to 6 members around a centre in compass order (throws if > limit). */
+function seatMembers(members, limit = LIMIT) {
+  if (members.length > limit) {
+    throw new Error(`honeycomb: ${members.length} members do not fit around one cell (limit ${limit})`)
+  }
+  const ring = {}
+  members.forEach((m, i) => {
+    ring[COMPASS[i]] = m
+  })
+  return ring
+}
+
+/** Parse a Honeycomb NodeUri ("scheme://path/segments"). */
+function parseUri(uri) {
+  const raw = String(uri || '')
+  const sep = raw.indexOf('://')
+  if (sep < 1) {
+    return { scheme: '', path: raw, segments: raw ? raw.split('/').filter(Boolean) : [] }
+  }
+  const scheme = raw.slice(0, sep)
+  const path = raw.slice(sep + 3)
+  const segments = path.split('/').filter(Boolean)
+  return { scheme, path, segments }
+}
+
+/** Hex pixel/SVG centre in unit lattice coordinates. */
+function hexCenter(dir) {
+  if (!dir) return [0, 0]
+  const [q, r] = AXIAL[dir]
+  return [SQRT3 * (q + r / 2), 1.5 * r]
+}
+
+/** Pointy-top SVG polygon points string for a hexagon. */
+function hexPoints(cx, cy, size = 0.92) {
+  const pts = []
+  for (let i = 0; i < 6; i++) {
+    const rad = ((60 * i - 90) * Math.PI) / 180
+    pts.push(`${(cx + size * Math.cos(rad)).toFixed(3)},${(cy + size * Math.sin(rad)).toFixed(3)}`)
+  }
+  return pts.join(' ')
+}
+
+/** Ring-2 ghost hex centres for subtle spatial context in 2D. */
+function computeRing2() {
+  const out = []
+  let q = 2
+  let r = 0
+  const steps = ['sw', 'w', 'nw', 'ne', 'e', 'se']
+  for (let side = 0; side < 6; side++) {
+    const [dq, dr] = AXIAL[steps[side]]
+    for (let k = 0; k < 2; k++) {
+      out.push([SQRT3 * (q + r / 2), 1.5 * r])
+      q += dq
+      r += dr
+    }
+  }
+  return out
+}
+const RING2 = computeRing2()
+
+/** Isometric 3D projection along (1, 1, 1) with optional pointer orbit tilt. */
+function project3D(x, y, z, yawDeg = 0, pitchDeg = 0) {
+  let u = x - 0.5 * y - 0.5 * z
+  let v = -ISO_Y * y + ISO_Y * z
+  let d = (x + y + z) * 0.57735
+
+  if (yawDeg !== 0 || pitchDeg !== 0) {
+    const yr = (yawDeg * Math.PI) / 180
+    const pr = (pitchDeg * Math.PI) / 180
+    const cy = Math.cos(yr)
+    const sy = Math.sin(yr)
+    const u1 = u * cy + d * sy
+    const d1 = -u * sy + d * cy
+    const cp = Math.cos(pr)
+    const sp = Math.sin(pr)
+    const v2 = v * cp - d1 * sp
+    const d2 = v * sp + d1 * cp
+    u = u1
+    v = v2
+    d = d2
+  }
+  return { x: u, y: v, depth: d }
+}
+
+/** Compute cube face polygons, front/back edges, and all 6 face centres for the 3D overlay. */
+function cubeFaces(cx, cy, cz, half, yaw = 0, pitch = 0) {
+  const p = (dx, dy, dz) => project3D(cx + dx * half, cy + dy * half, cz + dz * half, yaw, pitch)
+  const poly = (pts) => pts.map((pt) => `${pt.x.toFixed(3)},${pt.y.toFixed(3)}`).join(' ')
+  const center = project3D(cx, cy, cz, yaw, pitch)
+  const frontCorner = p(1, 1, 1)
+  const backCorner = p(-1, -1, -1)
+  const v = {
+    ppm: p(1, 1, -1),
+    pmm: p(1, -1, -1),
+    pmp: p(1, -1, 1),
+    mmp: p(-1, -1, 1),
+    mpp: p(-1, 1, 1),
+    mpm: p(-1, 1, -1),
+  }
+  return {
+    center,
+    frontCorner,
+    backCorner,
+    faceY: poly([frontCorner, v.ppm, v.mpm, v.mpp]),
+    faceX: poly([frontCorner, v.pmp, v.pmm, v.ppm]),
+    faceZ: poly([frontCorner, v.mpp, v.mmp, v.pmp]),
+    outline: poly([v.ppm, v.pmm, v.pmp, v.mmp, v.mpp, v.mpm]),
+    frontEdges: [
+      [frontCorner, v.ppm],
+      [frontCorner, v.pmp],
+      [frontCorner, v.mpp],
+    ],
+    backEdges: [
+      [backCorner, v.pmm],
+      [backCorner, v.mpm],
+      [backCorner, v.mmp],
+    ],
+    faceCenters: {
+      '+x': p(1, 0, 0),
+      '-x': p(-1, 0, 0),
+      '+y': p(0, 1, 0),
+      '-y': p(0, -1, 0),
+      '+z': p(0, 0, 1),
+      '-z': p(0, 0, -1),
+    },
+  }
+}
+
+/** Compact word-wrapper for SVG hex labels. */
+function wrapText(text, maxChars = 12, maxLines = 2) {
+  const words = String(text ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return ['']
+  const lines = ['']
+  for (const w of words) {
+    const cur = lines[lines.length - 1]
+    if (!cur) lines[lines.length - 1] = w
+    else if ((cur + ' ' + w).length <= maxChars) lines[lines.length - 1] = cur + ' ' + w
+    else lines.push(w)
+  }
+  const kept = lines.slice(0, maxLines).map((l) => (l.length > maxChars + 2 ? l.slice(0, maxChars) + '…' : l))
+  if (lines.length > maxLines) kept[maxLines - 1] = kept[maxLines - 1].replace(/…?$/, '…')
+  return kept
+}
+
+function cloneJson(value) {
+  return JSON.parse(JSON.stringify(value))
+}
+
+// Honeycomb Plugin Runtime Engine + Remote http-nu Adapter
+// Orchestrates multiple domain plugins over shared 2D Flower / 3D Cube topologies,
+// cross-domain URI portals, Helix-style modal SELECT/ACT, seat-freeze buffering, and Census.
+
+const DEFAULT_VERBS = [
+  { seat: 'e',  id: 'open',    label: 'Open',     sub: 'primary',  tone: 'primary' },
+  { seat: 'se', id: 'inspect', label: 'Inspect',  sub: 'details',  tone: 'normal' },
+  { seat: 'sw', id: 'copy',    label: 'Copy URI', sub: 'address',  tone: 'normal' },
+  { seat: 'w',  id: 'undo',    label: 'Undo',     sub: 'last edit', tone: 'normal' },
+]
+
+function synthesizeAxes(flower, uri, parentEntry) {
+  const ringEntries = COMPASS.map((d) => flower.ring?.[d]).filter((c) => c && !c.dim)
+  const firstChild = ringEntries[0]
+  const pag = flower.pagination
+  return {
+    anchor: flower.centre,
+    x: {
+      name: 'Lateral',
+      short: 'LAT',
+      plusLabel: 'Next',
+      minusLabel: 'Prev',
+      minus: ringEntries[3] ? { label: ringEntries[3].label, sub: ringEntries[3].sub, uri: ringEntries[3].uri, over: ringEntries[3].over } : null,
+      plus: ringEntries[0] ? { label: ringEntries[0].label, sub: ringEntries[0].sub, uri: ringEntries[0].uri, over: ringEntries[0].over } : null,
+    },
+    y: {
+      name: 'Stack',
+      short: 'STK',
+      plusLabel: 'Prev',
+      minusLabel: 'Next',
+      plus: pag && pag.page > 1 ? { label: `Page ${pag.page - 1}/${pag.pages}`, sub: 'prev six', uri, page: pag.page - 1 } : null,
+      minus: pag && pag.page < pag.pages ? { label: `Page ${pag.page + 1}/${pag.pages}`, sub: 'next six', uri, page: pag.page + 1, over: true } : null,
+    },
+    z: {
+      name: 'Depth',
+      short: 'DEP',
+      plusLabel: 'In',
+      minusLabel: 'Out',
+      minus: parentEntry ? { label: parentEntry.label, sub: 'back', uri: parentEntry.uri, page: parentEntry.page } : null,
+      plus: firstChild
+        ? { label: firstChild.label, sub: 'enter', uri: firstChild.uri, over: firstChild.over, portalScheme: firstChild.portalScheme }
+        : { label: 'Actions', sub: 'verb ring', openAct: true },
+    },
+  }
+}
+
+function createHoneycombEngine(options) {
+  const limit = options?.limit || LIMIT
+  const pluginsByScheme = new Map()
+  const pluginsList = []
+  const pluginUnsubs = new Map()
+  const listeners = new Set()
+
+  const state = {
+    uri: '',
+    page: 1,
+    topology: options?.topology || 'hex',
+    stepPolicy: options?.stepPolicy || 'focus',
+    mode: 'NORMAL',
+    focusDir: null,
+    selectedDirs: new Set(),
+    rotation: 0,
+    yaw: 0,
+    pitch: 0,
+    history: [], // [{ uri, page, label, scheme }]
+    undoStack: [], // [{ label, uri, page, undo }]
+    pendingUpdates: 0,
+    pendingSummary: '',
+    frozenSnapshot: null, // cached { flower, axes } when freezeWhileFocused holds live updates
+    status: '2D Hex Flower · h l y u n m focus a seat, tap twice or i to enter, Tab for 3D Cube',
+  }
+
+  const emitEvent = (kind, detail) => {
+    if (typeof options?.onEvent === 'function') {
+      options.onEvent({ kind, detail, uri: state.uri, topology: state.topology, mode: state.mode })
+    }
+  }
+
+  const activePlugin = () => {
+    const { scheme } = parseUri(state.uri)
+    return pluginsByScheme.get(scheme) || pluginsList[0]
+  }
+
+  const isSeatFrozen = (plugin) => {
+    if (!plugin?.seatPolicy?.freezeWhileFocused) return false
+    if (state.mode !== 'NORMAL') return true
+    if (state.focusDir !== null) return true
+    // Also freeze when zoomed inside a live trace/item so seats never shuffle while triaging
+    return state.uri !== plugin.rootUri
+  }
+
+  const computePluginContext = () => ({
+    page: state.page,
+    limit,
+    focusedDir: state.focusDir,
+    selectedUris: [],
+    canUndo: state.undoStack.length > 0,
+  })
+
+  const buildSnapshot = (plugin, uri, ctx) => {
+    const flower = plugin.flower(uri, ctx)
+    const parentEntry = state.history.length > 0 ? state.history[state.history.length - 1] : null
+    const axes = typeof plugin.axes === 'function'
+      ? plugin.axes(uri, ctx)
+      : synthesizeAxes(flower, uri, parentEntry)
+    return { uri, page: ctx.page, pluginId: plugin.id, flower, axes }
+  }
+
+  const getActiveSnapshot = () => {
+    const plugin = activePlugin()
+    if (!plugin) throw new Error('honeycomb: no plugins registered')
+    const ctx = computePluginContext()
+    if (
+      state.frozenSnapshot &&
+      state.frozenSnapshot.uri === state.uri &&
+      state.frozenSnapshot.page === state.page &&
+      state.frozenSnapshot.pluginId === plugin.id
+    ) {
+      return state.frozenSnapshot
+    }
+    const snap = buildSnapshot(plugin, state.uri, ctx)
+    if (isSeatFrozen(plugin)) {
+      state.frozenSnapshot = snap
+    } else {
+      state.frozenSnapshot = null
+    }
+    return snap
+  }
+
+  const clearFreeze = () => {
+    state.frozenSnapshot = null
+    state.pendingUpdates = 0
+    state.pendingSummary = ''
+  }
+
+  const notify = () => {
+    const snap = frame()
+    for (const fn of listeners) fn(snap)
+  }
+
+  const register = (plugin) => {
+    if (!plugin?.scheme || !plugin?.id || typeof plugin.flower !== 'function') {
+      throw new Error('honeycomb: plugin requires id, scheme, rootUri, and flower()')
+    }
+    if (pluginsByScheme.has(plugin.scheme)) {
+      const oldUnsub = pluginUnsubs.get(plugin.scheme)
+      if (oldUnsub) oldUnsub()
+      const idx = pluginsList.findIndex((p) => p.scheme === plugin.scheme)
+      if (idx >= 0) pluginsList[idx] = plugin
+    } else {
+      pluginsList.push(plugin)
+    }
+    pluginsByScheme.set(plugin.scheme, plugin)
+
+    if (typeof plugin.subscribe === 'function') {
+      const unsub = plugin.subscribe((summary) => {
+        const cur = activePlugin()
+        if (cur?.scheme === plugin.scheme && isSeatFrozen(plugin)) {
+          // Ensure we have a frozen snapshot captured before live updates mutate view
+          if (!state.frozenSnapshot) {
+            state.frozenSnapshot = buildSnapshot(plugin, state.uri, computePluginContext())
+          }
+          state.pendingUpdates += 1
+          state.pendingSummary = summary || `${state.pendingUpdates} buffered update${state.pendingUpdates === 1 ? '' : 's'}`
+          state.status = `Seats frozen (${state.pendingUpdates} live update${state.pendingUpdates === 1 ? '' : 's'} buffered · press r to refresh)`
+        }
+        notify()
+      })
+      pluginUnsubs.set(plugin.scheme, unsub)
+    }
+  }
+
+  for (const p of options?.plugins || []) register(p)
+  state.uri = options?.initialUri || pluginsList[0]?.rootUri || ''
+
+  const resolveTargets = (centre, ring) => {
+    if (state.selectedDirs.size > 0) {
+      return [...state.selectedDirs].map((d) => ring[d]).filter(Boolean)
+    }
+    if (state.focusDir && ring[state.focusDir]) {
+      return [ring[state.focusDir]]
+    }
+    return centre ? [centre] : []
+  }
+
+  const buildCensus = () => {
+    const reports = pluginsList.map((p) => {
+      const entries = typeof p.census === 'function' ? p.census() : []
+      const overCount = entries.filter((e) => e.over).length
+      return {
+        pluginId: p.id,
+        scheme: p.scheme,
+        title: p.title,
+        entries,
+        overCount,
+      }
+    })
+    const totalOver = reports.reduce((acc, r) => acc + r.overCount, 0)
+    return { reports, totalOver }
+  }
+
+  const buildCrumbs = (plugin, flower) => {
+    const domainCrumbs = (flower.crumbs || [{ label: flower.centre?.label || plugin.title, uri: state.uri, page: state.page }]).map((c) => ({
+      label: c.label,
+      uri: c.uri,
+      page: c.page ?? 1,
+      scheme: parseUri(c.uri).scheme || plugin.scheme,
+      isPortal: false,
+    }))
+
+    // Prepend cross-domain portal ancestors from navigation history
+    const portalPrefix = []
+    for (let i = 0; i < state.history.length; i++) {
+      const h = state.history[i]
+      if (h.scheme !== plugin.scheme) {
+        const last = portalPrefix[portalPrefix.length - 1]
+        if (!last || last.uri !== h.uri) {
+          portalPrefix.push({
+            label: h.label,
+            uri: h.uri,
+            page: h.page,
+            scheme: h.scheme,
+            isPortal: true,
+            historyIndex: i,
+          })
+        }
+      }
+    }
+
+    if (portalPrefix.length > 0 && domainCrumbs.length > 0) {
+      domainCrumbs[0] = { ...domainCrumbs[0], isPortal: true }
+    }
+    return [...portalPrefix, ...domainCrumbs]
+  }
+
+  const frame = () => {
+    const plugin = activePlugin()
+    const snap = getActiveSnapshot()
+    const { flower, axes } = snap
+    const pag = flower.pagination
+    const pages = Math.max(1, pag?.pages || 1)
+    const page = Math.min(Math.max(pag?.page || state.page || 1, 1), pages)
+    const canPage = pages > 1
+
+    const dataCentre = flower.centre
+    const dataRing = {}
+    for (const d of COMPASS) {
+      const c = flower.ring?.[d]
+      if (c) {
+        const targetScheme = parseUri(c.uri).scheme
+        dataRing[d] = {
+          ...c,
+          portalScheme: c.portalScheme || (targetScheme && targetScheme !== plugin.scheme ? targetScheme : undefined),
+        }
+      }
+    }
+
+    let flowerCentre = dataCentre
+    const flowerRing = {}
+
+    if (state.mode === 'ACT') {
+      const targets = resolveTargets(dataCentre, dataRing)
+      const ctx = {
+        ...computePluginContext(),
+        selectedUris: targets.map((t) => t.uri),
+      }
+      const rawVerbs = typeof plugin.verbs === 'function' ? plugin.verbs(targets, state.uri, ctx) : DEFAULT_VERBS
+      const countLabel = targets.length > 1 ? `${targets.length} selected` : (targets[0]?.label || dataCentre?.label || 'Target')
+      flowerCentre = {
+        ...dataCentre,
+        label: countLabel,
+        sub: 'ACT · pick verb',
+        sub2: 'Esc → NORMAL',
+      }
+      for (const v of rawVerbs) {
+        const disabled = !!v.disabled || (v.id === 'undo' && state.undoStack.length === 0)
+        flowerRing[v.seat] = {
+          id: v.id,
+          uri: state.uri,
+          label: v.label,
+          sub: disabled ? 'n/a' : (v.sub || ''),
+          verb: v.id,
+          tone: v.tone || 'normal',
+          dim: disabled,
+          detail: v.detail || (disabled ? `${v.label} unavailable here` : `${v.label} → ${countLabel}`),
+        }
+      }
+    } else {
+      Object.assign(flowerRing, dataRing)
+    }
+
+    // 3D Cube anchor: if user focused a petal in 2D, preview its 3D axes if within same plugin
+    let activeAxes = axes
+    if (state.focusDir && state.mode !== 'ACT' && dataRing[state.focusDir]) {
+      const focused = dataRing[state.focusDir]
+      const fScheme = parseUri(focused.uri).scheme
+      if (!focused.isLeaf && fScheme === plugin.scheme && focused.uri !== state.uri) {
+        const focusedPlugin = pluginsByScheme.get(fScheme)
+        if (focusedPlugin && typeof focusedPlugin.axes === 'function') {
+          activeAxes = focusedPlugin.axes(focused.uri, { ...computePluginContext(), page: 1 })
+        }
+      }
+    }
+
+    const axisRoles = axisRolesFor(state.rotation)
+    const axisSpecs = { x: activeAxes.x, y: activeAxes.y, z: activeAxes.z }
+    const cubeNodes = []
+    const cubeDirMap = {}
+
+    for (const physAxis of AXIS_ORDER) {
+      const semanticAxis = axisRoles[physAxis]
+      const spec = axisSpecs[semanticAxis]
+      const colorVar = AXIS_ENDS[semanticAxis].colorVar
+      for (const sign of [-1, 1]) {
+        const dir = axisSignToDir(physAxis, sign)
+        const neighbor = sign > 0 ? (spec.plus || null) : (spec.minus || null)
+        const vec = AXIS_ENDS[physAxis].vec.map((v) => v * sign)
+        const entry = {
+          dir,
+          axis: physAxis,
+          sign,
+          roleAxis: semanticAxis,
+          roleName: spec.name,
+          roleShort: spec.short,
+          roleVerb: sign > 0 ? spec.plusLabel : spec.minusLabel,
+          colorVar,
+          vec,
+          cell: neighbor
+            ? {
+                ...neighbor,
+                portalScheme: neighbor.portalScheme || (neighbor.uri && parseUri(neighbor.uri).scheme !== plugin.scheme ? parseUri(neighbor.uri).scheme : undefined),
+              }
+            : null,
+        }
+        cubeNodes.push(entry)
+        cubeDirMap[dir] = entry
+      }
+    }
+
+    const censusData = buildCensus()
+    const crumbs = buildCrumbs(plugin, flower)
+    const focusedCell = state.focusDir && flowerRing[state.focusDir] ? flowerRing[state.focusDir] : flowerCentre
+
+    return {
+      plugin: {
+        id: plugin.id,
+        title: plugin.title,
+        scheme: plugin.scheme,
+        badge: plugin.badge || plugin.scheme,
+        freezeWhileFocused: !!plugin.seatPolicy?.freezeWhileFocused,
+        canSimulateLive: typeof plugin.simulateLiveEvent === 'function',
+      },
+      plugins: pluginsList.map((p) => {
+        const rep = censusData.reports.find((r) => r.pluginId === p.id)
+        return {
+          id: p.id,
+          title: p.title,
+          scheme: p.scheme,
+          badge: p.badge || p.scheme,
+          rootUri: p.rootUri,
+          overCount: rep?.overCount || 0,
+          active: p.scheme === plugin.scheme,
+        }
+      }),
+      uri: state.uri,
+      topology: state.topology,
+      stepPolicy: state.stepPolicy,
+      mode: state.mode,
+      rotation: state.rotation,
+      yaw: state.yaw,
+      pitch: state.pitch,
+      page,
+      pages,
+      canPage,
+      focusDir: state.focusDir,
+      selectedDirs: [...state.selectedDirs],
+      crumbs,
+      historyDepth: state.history.length,
+      flowerCentre,
+      flowerRing,
+      dataCentre,
+      dataRing,
+      focusedCell,
+      cubeAnchor: activeAxes.anchor || dataCentre,
+      axisRoles,
+      axisSpecs,
+      cubeNodes,
+      cubeDirMap,
+      pendingUpdates: state.pendingUpdates,
+      pendingSummary: state.pendingSummary,
+      frozen: !!state.frozenSnapshot && state.pendingUpdates > 0,
+      canUndo: state.undoStack.length > 0,
+      status: state.status,
+      census: censusData,
+    }
+  }
+
+  const navigate = (nextUri, opts = {}) => {
+    const { scheme: nextScheme } = parseUri(nextUri)
+    const nextPlugin = pluginsByScheme.get(nextScheme)
+    if (!nextPlugin) {
+      state.status = `No plugin registered for scheme "${nextScheme}://"`
+      notify()
+      return
+    }
+
+    const curPlugin = activePlugin()
+    const isPortal = curPlugin && curPlugin.scheme !== nextPlugin.scheme
+    const pushHistory = opts.pushHistory !== false
+
+    if (pushHistory && state.uri && (state.uri !== nextUri || (opts.page ?? 1) !== state.page)) {
+      const curSnap = getActiveSnapshot()
+      state.history.push({
+        uri: state.uri,
+        page: state.page,
+        label: curSnap.flower.centre?.label || curPlugin.title,
+        scheme: curPlugin.scheme,
+      })
+      if (state.history.length > 48) state.history.shift()
+    }
+
+    state.uri = nextUri
+    state.page = opts.page ?? 1
+    state.focusDir = null
+    state.selectedDirs.clear()
+    if (state.mode !== 'NORMAL') state.mode = 'NORMAL'
+    clearFreeze()
+
+    if (typeof nextPlugin.load === 'function') {
+      Promise.resolve(nextPlugin.load(nextUri, state.page)).then(() => notify()).catch(() => {})
+    }
+
+    if (opts.message) {
+      state.status = opts.message
+    } else if (isPortal) {
+      state.status = `Portal ↗ ${nextPlugin.title} (${nextUri}) · press o to return`
+    } else {
+      const snap = getActiveSnapshot()
+      state.status = `Entered ${snap.flower.centre?.label || nextUri}`
+    }
+
+    emitEvent(isPortal ? 'portal' : 'navigate', nextUri)
+    notify()
+  }
+
+  const switchPlugin = (schemeOrId) => {
+    const target = pluginsList.find((p) => p.scheme === schemeOrId || p.id === schemeOrId)
+    if (!target) return
+    state.history = []
+    state.uri = target.rootUri
+    state.page = 1
+    state.focusDir = null
+    state.selectedDirs.clear()
+    state.mode = 'NORMAL'
+    state.rotation = 0
+    clearFreeze()
+    if (target.defaultTopology) {
+      state.topology = target.defaultTopology
+    }
+    if (typeof target.load === 'function') {
+      Promise.resolve(target.load(target.rootUri, 1)).then(() => notify()).catch(() => {})
+    }
+    state.status = `${target.title} (${target.scheme}://) · ${state.topology === 'cube' ? '3D Cube' : '2D Flower'}`
+    emitEvent('plugin', target.id)
+    notify()
+  }
+
+  const executeVerb = (verbId, curFrame) => {
+    const plugin = activePlugin()
+    const targets = resolveTargets(curFrame.dataCentre, curFrame.dataRing)
+
+    if (verbId === 'undo') {
+      const prev = state.undoStack.pop()
+      if (!prev) {
+        state.status = 'Nothing to undo'
+      } else {
+        if (typeof prev.undo === 'function') prev.undo()
+        state.uri = prev.uri
+        state.page = prev.page
+        state.status = `Undid: ${prev.label}`
+        clearFreeze()
+        emitEvent('undo', prev.label)
+      }
+      state.mode = 'NORMAL'
+      state.selectedDirs.clear()
+      notify()
+      return
+    }
+
+    if (verbId === 'copy') {
+      const targetUri = targets[0]?.uri || state.uri
+      state.status = `Copied URI: ${targetUri}`
+      state.mode = 'NORMAL'
+      emitEvent('copy', targetUri)
+      notify()
+      return
+    }
+
+    if (verbId === 'inspect') {
+      const first = targets[0]
+      state.status = first?.detail || `Inspecting ${first?.label || state.uri}`
+      state.mode = 'NORMAL'
+      notify()
+      return
+    }
+
+    if (typeof plugin.execute === 'function') {
+      const ctx = {
+        ...computePluginContext(),
+        selectedUris: targets.map((t) => t.uri),
+      }
+      const res = plugin.execute(verbId, targets, state.uri, ctx)
+      if (res) {
+        if (typeof res.undo === 'function') {
+          state.undoStack.push({
+            label: res.undoLabel || verbId,
+            uri: state.uri,
+            page: state.page,
+            undo: res.undo,
+          })
+        }
+        if (res.navigateTo) {
+          state.uri = res.navigateTo
+        }
+        if (typeof res.page === 'number') {
+          state.page = res.page
+        }
+        state.status = res.message || `Executed ${verbId}`
+      } else {
+        state.status = `Executed ${verbId}`
+      }
+      state.focusDir = null
+      state.selectedDirs.clear()
+      state.mode = 'NORMAL'
+      clearFreeze()
+      emitEvent('verb', `${plugin.scheme}:${verbId}`)
+      notify()
+      return
+    }
+
+    // Default fallback open verb
+    const label = targets.map((t) => t.label).join(', ')
+    state.status = `Opened ${label || state.uri}`
+    state.mode = 'NORMAL'
+    emitEvent('open', label || state.uri)
+    notify()
+  }
+
+  const dir = (direction) => {
+    const curFrame = frame()
+
+    if (state.mode === 'ACT') {
+      const cell = curFrame.flowerRing[direction]
+      if (cell?.verb && !cell.dim) executeVerb(cell.verb, curFrame)
+      else {
+        state.status = cell?.detail || 'No verb on that seat'
+        notify()
+      }
+      return
+    }
+
+    if (state.topology === 'cube') {
+      const node = curFrame.cubeDirMap[direction]
+      if (!node?.cell) {
+        state.status = `Axis boundary (${node.roleName} ${node.roleVerb})`
+        notify()
+        return
+      }
+      if (node.cell.openAct) {
+        state.mode = 'ACT'
+        state.status = `ACT verb ring · ${curFrame.cubeAnchor.label}`
+        notify()
+        return
+      }
+      if (node.cell.uri) {
+        navigate(node.cell.uri, {
+          page: node.cell.page ?? 1,
+          message: `3D ${node.roleShort} ${node.roleVerb} → ${node.cell.label}`,
+        })
+      }
+      return
+    }
+
+    // 2D Hex Flower
+    const cell = curFrame.flowerRing[direction]
+    if (!cell || cell.dim) {
+      state.status = cell ? `${cell.label} is empty` : `Empty seat (${DIR_KEY[direction].toUpperCase()})`
+      notify()
+      return
+    }
+
+    if (state.mode === 'SELECT') {
+      if (state.selectedDirs.has(direction)) state.selectedDirs.delete(direction)
+      else state.selectedDirs.add(direction)
+      state.focusDir = direction
+      state.status = `SELECT (${state.selectedDirs.size}) · Space for verbs, Esc to clear`
+      notify()
+      return
+    }
+
+    if (state.stepPolicy === 'instant' || state.focusDir === direction) {
+      if (!cell.isLeaf && cell.uri && cell.uri !== state.uri) {
+        navigate(cell.uri, {
+          page: 1,
+          message: cell.portalScheme
+            ? `Portal ↗ ${cell.label} (${cell.uri}) · o to return`
+            : `Entered ${cell.label}`,
+        })
+      } else {
+        state.focusDir = direction
+        state.mode = 'ACT'
+        state.status = `ACT · ${cell.label}`
+        notify()
+      }
+    } else {
+      state.focusDir = direction
+      const portalHint = cell.portalScheme ? ` [portal ↗ ${cell.portalScheme}://]` : ''
+      state.status = `Focused ${cell.label}${portalHint} · tap ${DIR_KEY[direction]} again or i to enter, Space for verbs`
+      notify()
+    }
+  }
+
+  const inward = () => {
+    const curFrame = frame()
+    if (state.mode === 'ACT') {
+      const openCell = Object.values(curFrame.flowerRing).find((c) => c.verb === 'open' && !c.dim)
+        || Object.values(curFrame.flowerRing).find((c) => c.verb && !c.dim)
+      if (openCell) executeVerb(openCell.verb, curFrame)
+      return
+    }
+    if (state.topology === 'cube') {
+      const depthNode = curFrame.cubeNodes.find((n) => n.roleAxis === 'z' && n.sign > 0)
+      if (depthNode?.cell?.openAct) {
+        state.mode = 'ACT'
+        state.status = `ACT · ${curFrame.cubeAnchor.label}`
+        notify()
+      } else if (depthNode?.cell?.uri) {
+        navigate(depthNode.cell.uri, { page: depthNode.cell.page ?? 1, message: `In → ${depthNode.cell.label}` })
+      } else {
+        state.status = 'Already at deepest level'
+        notify()
+      }
+      return
+    }
+    const target = state.focusDir ? curFrame.flowerRing[state.focusDir] : curFrame.flowerCentre
+    if (target && !target.isLeaf && target.uri && target.uri !== state.uri) {
+      navigate(target.uri, {
+        page: 1,
+        message: target.portalScheme
+          ? `Portal ↗ ${target.label} (${target.uri}) · o to return`
+          : `In → ${target.label}`,
+      })
+    } else if (target) {
+      // Check if centre itself has a first non-dim ring child when unfocused
+      if (!state.focusDir) {
+        const firstSeat = COMPASS.map((d) => curFrame.flowerRing[d]).find((c) => c && !c.dim && !c.isLeaf && c.uri !== state.uri)
+        if (firstSeat) {
+          navigate(firstSeat.uri, { page: 1, message: `In → ${firstSeat.label}` })
+          return
+        }
+      }
+      state.mode = 'ACT'
+      state.status = `ACT · ${target.label}`
+      notify()
+    }
+  }
+
+  const outward = (fromEscape = false) => {
+    if (state.mode === 'ACT' || state.mode === 'SELECT') {
+      state.mode = 'NORMAL'
+      state.selectedDirs.clear()
+      state.status = 'Returned to NORMAL'
+      notify()
+      return
+    }
+    if (state.topology === 'hex' && state.focusDir) {
+      state.focusDir = null
+      state.status = 'Focus cleared to centre'
+      notify()
+      return
+    }
+    // Prefer unwinding history first (cleanly exits cross-domain portals and cyclic graphs like LSP!)
+    if (state.history.length > 0 && !fromEscape) {
+      const prev = state.history.pop()
+      const prevPlugin = pluginsByScheme.get(prev.scheme)
+      const crossed = prev.scheme !== activePlugin()?.scheme
+      navigate(prev.uri, {
+        page: prev.page,
+        pushHistory: false,
+        message: crossed ? `Returned from portal ← ${prev.label} (${prevPlugin?.title || prev.scheme})` : `Out → ${prev.label}`,
+      })
+      return
+    }
+    // Fallback to structural parent breadcrumb
+    const curFrame = frame()
+    if (curFrame.crumbs.length > 1) {
+      const parent = curFrame.crumbs[curFrame.crumbs.length - 2]
+      navigate(parent.uri, { page: parent.page ?? 1, pushHistory: false, message: `Out → ${parent.label}` })
+      return
+    }
+    state.status = `At root (${curFrame.plugin.title})`
+    notify()
+  }
+
+  const stack = (delta) => {
+    const curFrame = frame()
+    if (state.topology === 'cube') {
+      const targetSign = delta > 0 ? -1 : 1
+      const node = curFrame.cubeNodes.find((n) => n.roleAxis === 'y' && n.sign === targetSign)
+      if (node?.cell?.uri) {
+        navigate(node.cell.uri, { page: node.cell.page ?? 1, message: `${node.roleName} → ${node.cell.label}` })
+      } else {
+        state.status = `At ${node?.roleName || 'stack'} boundary`
+        notify()
+      }
+      return
+    }
+    if (curFrame.canPage) {
+      const nextPage = Math.min(Math.max(curFrame.page + delta, 1), curFrame.pages)
+      if (nextPage !== curFrame.page) {
+        state.page = nextPage
+        state.focusDir = null
+        state.selectedDirs.clear()
+        clearFreeze()
+        state.status = `Page ${nextPage} of ${curFrame.pages}`
+        notify()
+        return
+      }
+    }
+    state.status = curFrame.canPage ? 'No more pages' : 'Single slice (within six)'
+    notify()
+  }
+
+  const setTopology = (explicit) => {
+    const next = explicit || (state.topology === 'hex' ? 'cube' : 'hex')
+    if (next === state.topology) return
+    // Smoothly commit focused same-plugin petal when switching 2D -> 3D
+    if (next === 'cube' && state.focusDir && state.mode === 'NORMAL') {
+      const curFrame = frame()
+      const f = curFrame.dataRing[state.focusDir]
+      if (f && !f.isLeaf && f.uri && f.uri !== state.uri) {
+        state.history.push({
+          uri: state.uri,
+          page: state.page,
+          label: curFrame.dataCentre.label,
+          scheme: curFrame.plugin.scheme,
+        })
+        state.uri = f.uri
+        state.page = 1
+        clearFreeze()
+      }
+      state.focusDir = null
+    }
+    state.topology = next
+    if (state.mode === 'SELECT' && next === 'cube') {
+      state.mode = 'NORMAL'
+      state.selectedDirs.clear()
+    }
+    const curFrame = frame()
+    const xName = curFrame.axisSpecs[curFrame.axisRoles.x].name
+    const yName = curFrame.axisSpecs[curFrame.axisRoles.y].name
+    const zName = curFrame.axisSpecs[curFrame.axisRoles.z].name
+    state.status = next === 'cube'
+      ? `3D Cube · H/L ${xName}, Y/M ${yName}, U/N ${zName} · , / . rotates 120°`
+      : '2D Hex Flower · h l y u n m pick seats, v multi-select, Space verbs'
+    emitEvent('topology', next)
+    notify()
+  }
+
+  const setStepPolicy = (policy) => {
+    state.stepPolicy = policy
+    state.status = policy === 'focus'
+      ? '2D Policy: Focus-first (tap once to focus, tap again or i to enter)'
+      : '2D Policy: Direct-enter (single key enters immediately)'
+    notify()
+  }
+
+  const rotate = (delta) => {
+    if (state.topology !== 'cube') state.topology = 'cube'
+    state.rotation = (((state.rotation + delta) % 3) + 3) % 3
+    const curFrame = frame()
+    const xName = curFrame.axisSpecs[curFrame.axisRoles.x].name
+    const yName = curFrame.axisSpecs[curFrame.axisRoles.y].name
+    const zName = curFrame.axisSpecs[curFrame.axisRoles.z].name
+    state.status = `Rotated ${state.rotation * 120}° · H/L=${xName}, Y/M=${yName}, U/N=${zName}`
+    emitEvent('rotate', `${state.rotation * 120}deg`)
+    notify()
+  }
+
+  const toggleSelect = () => {
+    if (state.topology === 'cube') state.topology = 'hex'
+    if (state.mode === 'SELECT') {
+      state.mode = 'NORMAL'
+      state.selectedDirs.clear()
+      state.status = 'NORMAL mode'
+    } else {
+      state.mode = 'SELECT'
+      if (state.focusDir) state.selectedDirs.add(state.focusDir)
+      state.status = 'SELECT mode · press h l y u n m to toggle seats, Space for verbs'
+    }
+    notify()
+  }
+
+  const toggleAct = () => {
+    state.mode = state.mode === 'ACT' ? 'NORMAL' : 'ACT'
+    state.status = state.mode === 'ACT' ? 'ACT verb ring · pick a verb or Esc to cancel' : 'NORMAL mode'
+    notify()
+  }
+
+  const jumpCrumb = (index) => {
+    const curFrame = frame()
+    const c = curFrame.crumbs[Number(index)]
+    if (!c) return
+    if (typeof c.historyIndex === 'number') {
+      state.history = state.history.slice(0, c.historyIndex)
+    } else if (c.scheme === curFrame.plugin.scheme) {
+      // Trim same-scheme history back to this crumb
+      while (state.history.length > 0 && state.history[state.history.length - 1].scheme === c.scheme) {
+        const top = state.history.pop()
+        if (top.uri === c.uri) break
+      }
+    }
+    navigate(c.uri, { page: c.page ?? 1, pushHistory: false, message: `Jumped to ${c.label}` })
+  }
+
+  const flushPending = () => {
+    const count = state.pendingUpdates
+    clearFreeze()
+    state.status = count > 0
+      ? `Applied ${count} buffered live update${count === 1 ? '' : 's'} — seats refreshed`
+      : 'Seats already up to date'
+    emitEvent('flush', String(count))
+    notify()
+  }
+
+  const simulateLiveEvent = () => {
+    const plugin = activePlugin()
+    if (typeof plugin?.simulateLiveEvent !== 'function') return
+    // Snapshot BEFORE mutating plugin state if seat freeze applies
+    if (isSeatFrozen(plugin) && !state.frozenSnapshot) {
+      state.frozenSnapshot = buildSnapshot(plugin, state.uri, computePluginContext())
+    }
+    const msg = plugin.simulateLiveEvent()
+    if (!isSeatFrozen(plugin) && msg) {
+      state.status = msg
+    }
+    notify()
+  }
+
+  const setTilt = (yaw, pitch) => {
+    state.yaw = Math.max(-22, Math.min(22, yaw))
+    state.pitch = Math.max(-18, Math.min(18, pitch))
+    notify()
+  }
+
+  const resetTilt = () => {
+    state.yaw = 0
+    state.pitch = 0
+    state.status = 'Camera snapped to canonical (1, 1, 1) isometric diagonal'
+    notify()
+  }
+
+  const reset = () => {
+    for (const p of pluginsList) {
+      if (typeof p.reset === 'function') p.reset()
+    }
+    const cur = activePlugin()
+    state.uri = cur?.rootUri || pluginsList[0]?.rootUri || ''
+    state.page = 1
+    state.focusDir = null
+    state.selectedDirs.clear()
+    state.mode = 'NORMAL'
+    state.rotation = 0
+    state.yaw = 0
+    state.pitch = 0
+    state.history = []
+    state.undoStack = []
+    clearFreeze()
+    state.status = `Reset ${cur?.title || 'Honeycomb'} workspace`
+    emitEvent('reset', cur?.id || 'all')
+    notify()
+  }
+
+  const destroy = () => {
+    for (const unsub of pluginUnsubs.values()) {
+      if (typeof unsub === 'function') unsub()
+    }
+    pluginUnsubs.clear()
+    listeners.clear()
+  }
+
+  return {
+    register,
+    getPlugin: (key) => pluginsByScheme.get(key) || pluginsList.find((p) => p.id === key),
+    listPlugins: () => [...pluginsList],
+    frame,
+    subscribe: (fn) => {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+    navigate,
+    switchPlugin,
+    dir,
+    inward,
+    outward,
+    stack,
+    setTopology,
+    setStepPolicy,
+    rotate,
+    toggleSelect,
+    toggleAct,
+    jumpCrumb,
+    flushPending,
+    simulateLiveEvent,
+    setTilt,
+    resetTilt,
+    reset,
+    census: buildCensus,
+    destroy,
+  }
+}
+
+/**
+ * Remote adapter for http-nu backed plugins.
+ * Speaks GET /api/plugin/flower?uri=...&page=..., GET /api/plugin/axes?uri=...,
+ * POST /api/plugin/execute, and optional SSE invalidation events.
+ * Falls back cleanly to a local/cached FlowerView when offline or loading.
+ */
+function createHttpNuPlugin(options) {
+  const baseUrl = (options.baseUrl || '/api/plugin').replace(/\/$/, '')
+  const flowerCache = new Map()
+  const axesCache = new Map()
+  const subscribers = new Set()
+
+  const emitChange = (summary) => {
+    for (const fn of subscribers) fn(summary)
+  }
+
+  const fetchJson = async (url, init) => {
+    const res = await fetch(url, init)
+    if (!res.ok) throw new Error(`http-nu plugin error: ${res.status}`)
+    return res.json()
+  }
+
+  return {
+    id: options.id,
+    title: options.title,
+    scheme: options.scheme,
+    badge: options.badge || options.scheme,
+    rootUri: options.rootUri,
+    seatPolicy: options.seatPolicy || { strategy: 'ranked' },
+
+    async load(uri, page = 1) {
+      const q = `uri=${encodeURIComponent(uri)}&page=${encodeURIComponent(String(page))}`
+      const [flower, axes] = await Promise.all([
+        fetchJson(`${baseUrl}/flower?${q}`),
+        fetchJson(`${baseUrl}/axes?${q}`).catch(() => null),
+      ])
+      flowerCache.set(`${uri}#${page}`, flower)
+      if (axes) axesCache.set(uri, axes)
+      emitChange(`Loaded ${uri}`)
+    },
+
+    flower(uri, ctx) {
+      const cached = flowerCache.get(`${uri}#${ctx.page}`)
+      if (cached) return cached
+      if (options.fallback) return options.fallback.flower(uri, ctx)
+      return {
+        centre: { id: uri, uri, label: options.title, sub: 'loading…', detail: `Fetching ${uri} from ${baseUrl}` },
+        ring: {},
+      }
+    },
+
+    axes(uri, ctx) {
+      const cached = axesCache.get(uri)
+      if (cached) return cached
+      if (options.fallback && typeof options.fallback.axes === 'function') {
+        return options.fallback.axes(uri, ctx)
+      }
+      return synthesizeAxes(this.flower(uri, ctx), uri, null)
+    },
+
+    execute(verbId, targets, uri) {
+      fetchJson(`${baseUrl}/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verbId, targets: targets.map((t) => t.uri), uri }),
+      })
+        .then(() => this.load(uri, 1))
+        .catch(() => {})
+      return { message: `Sent ${verbId} → ${baseUrl}/execute` }
+    },
+
+    subscribe(onChange) {
+      subscribers.add(onChange)
+      let es = null
+      if (options.eventsUrl && typeof EventSource !== 'undefined') {
+        es = new EventSource(options.eventsUrl)
+        es.onmessage = () => emitChange('Remote http-nu update')
+      }
+      return () => {
+        subscribers.delete(onChange)
+        if (es) es.close()
+      }
+    },
+  }
+}
+
+// Honeycomb Reference Plugin 1: Personal Areas (area://)
+// Pinned 7-area compass topology, over-six pagination, multi-select Archive/File + Undo,
+// and cross-domain portals into jj://, trace://, and agent://.
+
+const KINDS = [
+  { key: 'sessions', title: 'Sessions', cell: 'e',  one: 'session' },
+  { key: 'tasks',    title: 'Tasks',    cell: 'se', one: 'task' },
+  { key: 'windows',  title: 'Windows',  cell: 'sw', one: 'window' },
+  { key: 'notes',    title: 'Notes',    cell: 'w',  one: 'note' },
+]
+
+const DEFAULT_AREAS_DATA = {
+  host: 'asus',
+  limit: 6,
+  areas: [
+    {
+      cell: 'centre', name: 'home', title: 'Home', folder: '~',
+      kinds: {
+        sessions: [
+          { id: 's-home-1', title: 'Weekly triage', sub: '12m ago', status: 'active', detail: 'Reviewing over-six areas and inbox notes' },
+          { id: 's-home-2', title: 'Dotfiles sync', sub: '2h ago', status: 'idle', detail: 'Checking host drift across asus and homelab' },
+        ],
+        tasks: [
+          {
+            id: 't-home-1', title: 'Archive old scratch', sub: 'open', status: 'open', branch: 'chore/scratch',
+            files: [
+              { id: 'f-h1', title: 'README.md', sub: '+14 −3', detail: 'Updated navigation table' },
+              { id: 'f-h2', title: 'notes.md', sub: '+8 −21', detail: 'Trimmed resolved items' },
+            ],
+          },
+        ],
+        windows: [
+          { id: 'w-home-1', title: 'Ghostty · ~', sub: 'terminal', detail: 'niri workspace 1 · home' },
+        ],
+        notes: [
+          { id: 'n-home-1', title: 'Rule of six manifesto', sub: 'hub/index', detail: 'No collection navigated by hand passes six' },
+        ],
+      },
+    },
+    {
+      cell: 'e', name: 'work', title: 'Work', folder: '~/Work',
+      kinds: {
+        sessions: [
+          { id: 's-work-1', title: 'Auth token refresh', sub: '8m ago', status: 'active', detail: 'OAuth rotation edge case in refresh worker' },
+          { id: 's-work-2', title: 'Query planner trace', sub: '41m ago', status: 'active', detail: 'Reducing p99 join latency on billing ledger', portalUri: 'trace://prod/trace-9f2a' },
+          { id: 's-work-3', title: 'RFC: event schema v3', sub: '3h ago', status: 'idle', detail: 'Drafting backward-compatible payload union' },
+          { id: 's-work-4', title: 'Release checklist', sub: '1d ago', status: 'idle', detail: 'Canary rollout verification steps' },
+        ],
+        tasks: [
+          {
+            id: 't-work-1', title: 'Fix token race', sub: 'in progress', status: 'active', branch: 'fix/token-race',
+            files: [
+              { id: 'f-w1', title: 'refresh.ts', sub: '+42 −18', detail: 'Single-flight lock around token exchange' },
+              { id: 'f-w2', title: 'refresh.test.ts', sub: '+67 −0', detail: 'Concurrent refresh contention test' },
+              { id: 'f-w3', title: 'metrics.ts', sub: '+9 −2', detail: 'Track lock wait histogram' },
+            ],
+          },
+          {
+            id: 't-work-2', title: 'Add canary alerts', sub: 'review', status: 'review', branch: 'ops/canary',
+            files: [
+              { id: 'f-w4', title: 'alerts.yaml', sub: '+31 −4', detail: 'Error budget burn rate rule' },
+            ],
+          },
+        ],
+        windows: [
+          { id: 'w-work-1', title: 'Helix · api-core', sub: 'editor', detail: 'niri workspace work · e' },
+          { id: 'w-work-2', title: 'Prod Traces', sub: '↗ trace://', detail: 'Live latency & saturation telemetry (portal to trace://prod)', portalUri: 'trace://prod' },
+        ],
+        notes: [
+          { id: 'n-work-1', title: 'Q4 architecture notes', sub: 'hub/work', detail: 'Service boundaries and SLA targets' },
+        ],
+      },
+    },
+    {
+      cell: 'se', name: 'research', title: 'Research', folder: '~/Research',
+      kinds: {
+        sessions: [
+          { id: 's-res-1', title: 'Hex / cube duality', sub: '4m ago', status: 'active', detail: 'Projecting Z^3 along (1,1,1) onto axial hexes' },
+          { id: 's-res-2', title: 'IWE graph queries', sub: '5h ago', status: 'idle', detail: 'Transitive backlink pruning experiments' },
+          { id: 's-res-3', title: 'Spatial memory paper', sub: '2d ago', status: 'idle', detail: 'Radial constancy vs list scanning speed' },
+        ],
+        tasks: [
+          {
+            id: 't-res-1', title: 'Sketch 3-axis rot', sub: 'open', status: 'open', branch: 'exp/rotate',
+            files: [
+              { id: 'f-r1', title: 'lattice.md', sub: '+54 −6', detail: '120-degree cyclic axis permutation proof' },
+            ],
+          },
+        ],
+        windows: [],
+        notes: [
+          { id: 'n-res-1', title: "Miller's law & 6", sub: 'kb/research', detail: 'Why 6 neighbors fits working memory' },
+          { id: 'n-res-2', title: 'Helix select-act', sub: 'kb/research', detail: 'Noun-then-verb modal composition' },
+          { id: 'n-res-3', title: 'Isometric cubes', sub: 'kb/research', detail: 'Von Neumann 6-neighborhood occlusion rules' },
+        ],
+      },
+    },
+    {
+      cell: 'sw', name: 'nix', title: 'Nix', folder: '~/Nix',
+      kinds: {
+        sessions: [
+          { id: 's-nix-1', title: 'Honeycomb nav UX', sub: 'now', status: 'active', detail: 'Approach D dual-topology 2D hex + 3D cube' },
+          { id: 's-nix-2', title: 'OpenCode http-nu', sub: '2h ago', status: 'active', detail: 'Datastar SSE panel + ComposerPill bridge' },
+          { id: 's-nix-3', title: 'Niri axis binds', sub: '6h ago', status: 'idle', detail: 'Aligning Mod+H/L/Y/U/N/M across workspaces' },
+          { id: 's-nix-4', title: 'Flake comb audit', sub: '1d ago', status: 'idle', detail: 'Keeping directory entries within six' },
+          { id: 's-nix-5', title: 'Homelab spindle', sub: '2d ago', status: 'idle', detail: 'Nixbot CI runner cache tuning' },
+          { id: 's-nix-6', title: 'Tangled knot1 sync', sub: '3d ago', status: 'idle', detail: 'Avoiding concurrent fetch rate limits' },
+          { id: 's-nix-7', title: 'Home-activate path', sub: '4d ago', status: 'stale', detail: 'Folder gone · ready to archive' },
+          { id: 's-nix-8', title: 'Legacy jj revsets', sub: '6d ago', status: 'stale', detail: 'Delivered on main · ready to archive' },
+        ],
+        tasks: [
+          {
+            id: 't-nix-1', title: 'Dual-topology spec', sub: 'active', status: 'active', branch: 'feat/nav-controls',
+            portalUri: 'jj://honeycomb/kqz1',
+            files: [
+              { id: 'f-n1', title: 'default.nix', sub: '+28 −4', detail: 'Policy metadata for 2D/3D duality' },
+              { id: 'f-n2', title: 'hub.js', sub: '+95 −32', detail: 'Focus-then-enter + Cube toggle (portal → lsp://)', portalUri: 'lsp://honeycomb/fn:computeViews' },
+              { id: 'f-n3', title: 'gui.tsx', sub: '+110 −40', detail: 'OpenCode panel 3D cube projection' },
+              { id: 'f-n4', title: 'model.ts', sub: '+64 −12', detail: 'Shared dual-topology state machine' },
+            ],
+          },
+          {
+            id: 't-nix-2', title: 'Prune old worktrees', sub: 'ready', status: 'ready', branch: 'chore/prune',
+            files: [
+              { id: 'f-n5', title: 'honeycomb.nu', sub: '+18 −5', detail: 'Stray change cleanup guard' },
+            ],
+          },
+        ],
+        windows: [
+          { id: 'w-nix-1', title: 'OpenCode · honeycomb', sub: 'desktop', detail: 'niri workspace nix · sw' },
+          { id: 'w-nix-2', title: 'JJ Stack · kqz1', sub: '↗ jj://', detail: 'Jump into Honeycomb JJ commit graph', portalUri: 'jj://honeycomb/kqz1' },
+        ],
+        notes: [
+          { id: 'n-nix-1', title: 'Comb baseline', sub: 'kb/nix', detail: 'Zero debt on honeycomb repo' },
+        ],
+      },
+    },
+    {
+      cell: 'w', name: 'ai', title: 'AI & agents', folder: '~/AI',
+      kinds: {
+        sessions: [
+          { id: 's-ai-1', title: 'Agent skill router', sub: '25m ago', status: 'active', detail: 'Routing specialized MCP workflows' },
+          { id: 's-ai-2', title: 'Eval harness diff', sub: '4h ago', status: 'idle', detail: 'Comparing structured tool traces' },
+          { id: 's-ai-3', title: 'Context compaction', sub: '1d ago', status: 'idle', detail: 'Preserving key invariants across handoffs' },
+        ],
+        tasks: [
+          {
+            id: 't-ai-1', title: 'MCP flower tool', sub: 'open', status: 'open', branch: 'feat/mcp-flower',
+            files: [
+              { id: 'f-a1', title: 'mcp.nu', sub: '+36 −9', detail: 'Expose current topology snapshot' },
+            ],
+          },
+        ],
+        windows: [
+          { id: 'w-ai-1', title: 'Agent Fleet', sub: '↗ agent://', detail: 'Monitor active subagents in agent://fleet', portalUri: 'agent://fleet' },
+        ],
+        notes: [
+          { id: 'n-ai-1', title: 'System One probes', sub: 'kb/ai', detail: 'Fast typed judgments in pipelines' },
+        ],
+      },
+    },
+    {
+      cell: 'nw', name: 'xr', title: 'XR', folder: '~/XR',
+      kinds: {
+        sessions: [
+          { id: 's-xr-1', title: 'jj-dojo 3D graph', sub: '19m ago', status: 'active', detail: 'Walking commit cubes in spatial view' },
+          { id: 's-xr-2', title: 'Hand-ray flower', sub: '1d ago', status: 'idle', detail: 'Six-sector flick selection in VR' },
+        ],
+        tasks: [
+          {
+            id: 't-xr-1', title: 'Cube shader edges', sub: 'active', status: 'active', branch: 'feat/cube-edges',
+            files: [
+              { id: 'f-x1', title: 'voxel.wgsl', sub: '+72 −14', detail: 'Crisp beveled edges on Von Neumann cross' },
+              { id: 'f-x2', title: 'camera.rs', sub: '+40 −11', detail: 'Snap camera to (1,1,1) diagonal' },
+            ],
+          },
+        ],
+        windows: [
+          { id: 'w-xr-1', title: 'Bevy · jj-dojo', sub: 'viewport', detail: 'niri workspace xr · nw' },
+        ],
+        notes: [
+          { id: 'n-xr-1', title: 'Spatial anchors', sub: 'kb/xr', detail: '1+6 horizon prevents 3D occlusion' },
+        ],
+      },
+    },
+    {
+      cell: 'ne', name: 'life', title: 'Life', folder: '~/Life',
+      kinds: {
+        sessions: [
+          { id: 's-life-1', title: 'Weekend trip plan', sub: '1d ago', status: 'idle', detail: 'Trail map and cabin checklist' },
+        ],
+        tasks: [],
+        windows: [],
+        notes: [
+          { id: 'n-life-1', title: 'Espresso dial-in', sub: 'kb/personal', detail: '18g in, 38g out in 29s' },
+          { id: 'n-life-2', title: 'Reading queue', sub: 'kb/personal', detail: 'Capped strictly at 6 books' },
+        ],
+      },
+    },
+  ],
+}
+
+
+function plural(n, one) {
+  return `${n} ${one}${n === 1 ? '' : 's'}`
+}
+
+function areaOverSix(area, limit = LIMIT) {
+  return KINDS.some((k) => k.key !== 'notes' && (area.kinds?.[k.key]?.length ?? 0) > limit)
+}
+
+function parseAreaRoute(uri) {
+  const { segments } = parseUri(uri)
+  // area://root -> depth 0; area://nix -> depth 1; area://nix/sessions -> depth 2; area://nix/sessions/s-nix-1 -> depth 3
+  if (!segments.length || segments[0] === 'root') {
+    return { depth: 0, area: null, kind: null, item: null }
+  }
+  return {
+    depth: Math.min(segments.length, 3),
+    area: segments[0] || null,
+    kind: segments[1] || null,
+    item: segments[2] || null,
+  }
+}
+
+function createAreasPlugin(seed = DEFAULT_AREAS_DATA) {
+  const initialSeed = cloneJson(seed?.areas?.length ? seed : DEFAULT_AREAS_DATA)
+  let data = cloneJson(initialSeed)
+
+  const resolveState = (uri, page = 1) => {
+    const r = parseAreaRoute(uri)
+    const limit = data.limit || LIMIT
+    const areaIdx = Math.max(0, data.areas.findIndex((a) => a.name === (r.area || 'home')))
+    const curArea = r.depth >= 1 ? data.areas.find((a) => a.name === r.area) || data.areas[0] : null
+    const curKind = r.depth >= 2 ? KINDS.find((k) => k.key === r.kind) || null : null
+    const list = curArea && curKind ? (curArea.kinds?.[curKind.key] ?? []) : []
+    const pages = Math.max(1, Math.ceil(list.length / limit))
+    const clampedPage = Math.min(Math.max(page || 1, 1), pages)
+    const itemIdx = r.depth >= 3 ? list.findIndex((it) => it.id === r.item) : -1
+    const curItem = itemIdx >= 0 ? list[itemIdx] : null
+    return { r, limit, areaIdx, curArea, curKind, list, pages, page: clampedPage, itemIdx, curItem }
+  }
+
+  return {
+    id: 'areas',
+    title: 'Areas',
+    scheme: 'area',
+    badge: 'AREA',
+    rootUri: 'area://root',
+    seatPolicy: { strategy: 'pinned' },
+
+    flower(uri, ctx) {
+      const { r, limit, curArea, curKind, list, pages, page, curItem } = resolveState(uri, ctx.page)
+      const crumbs = [{ label: 'Areas', uri: 'area://root' }]
+      if (curArea) crumbs.push({ label: curArea.title, uri: `area://${curArea.name}` })
+      if (curArea && curKind) {
+        crumbs.push({
+          label: pages > 1 ? `${curKind.title} (${page}/${pages})` : curKind.title,
+          uri: `area://${curArea.name}/${curKind.key}`,
+          page,
+        })
+      }
+      if (curArea && curKind && curItem) {
+        crumbs.push({ label: curItem.title, uri: `area://${curArea.name}/${curKind.key}/${curItem.id}`, page })
+      }
+
+      const ring = {}
+      let centre
+      let pagination
+
+      if (r.depth === 0) {
+        const home = data.areas.find((a) => a.cell === 'centre') || data.areas[0]
+        centre = {
+          id: home.name,
+          uri: `area://${home.name}`,
+          label: home.title,
+          sub: plural(home.kinds.sessions.length, 'session'),
+          sub2: home.folder,
+          over: areaOverSix(home, limit),
+          detail: `${home.title} (${home.folder}) · ${home.kinds.sessions.length} sessions, ${home.kinds.tasks.length} tasks`,
+        }
+        for (const a of data.areas) {
+          if (a.cell === 'centre') continue
+          const sc = a.kinds.sessions.length
+          const tc = a.kinds.tasks.length
+          ring[a.cell] = {
+            id: a.name,
+            uri: `area://${a.name}`,
+            label: a.title,
+            sub: plural(sc, 'session'),
+            sub2: tc ? plural(tc, 'task') : a.folder,
+            over: areaOverSix(a, limit),
+            detail: `${a.title} (${a.folder}) · ${plural(sc, 'session')}, ${plural(tc, 'task')}${areaOverSix(a, limit) ? ' · OVER SIX' : ''}`,
+          }
+        }
+      } else if (r.depth === 1 && curArea) {
+        const firstNonEmpty = KINDS.find((k) => (curArea.kinds?.[k.key]?.length ?? 0) > 0)
+        centre = {
+          id: curArea.name,
+          uri: firstNonEmpty ? `area://${curArea.name}/${firstNonEmpty.key}` : `area://${curArea.name}`,
+          label: curArea.title,
+          sub: curArea.folder,
+          sub2: areaOverSix(curArea, limit) ? 'over six' : 'within six',
+          over: areaOverSix(curArea, limit),
+          detail: `${curArea.title} · pick a kind (h/l/y/u/n/m) or toggle 3D Cube to glide across areas`,
+        }
+        for (const k of KINDS) {
+          const klist = curArea.kinds?.[k.key] ?? []
+          const n = klist.length
+          ring[k.cell] = {
+            id: k.key,
+            uri: `area://${curArea.name}/${k.key}`,
+            label: k.title,
+            sub: n ? String(n) : 'empty',
+            sub2: n > limit ? `${Math.ceil(n / limit)} pages` : '',
+            over: k.key !== 'notes' && n > limit,
+            dim: n === 0,
+            detail: `${curArea.title} › ${k.title}: ${n} ${k.one}${n === 1 ? '' : 's'}${n > limit ? ' (over six — use j/k to page)' : ''}`,
+          }
+        }
+      } else if (r.depth === 2 && curArea && curKind) {
+        const slice = list.slice((page - 1) * limit, page * limit)
+        pagination = { page, pages, total: list.length }
+        centre = {
+          id: curKind.key,
+          uri: slice[0] ? (slice[0].portalUri || `area://${curArea.name}/${curKind.key}/${slice[0].id}`) : uri,
+          label: curKind.title,
+          sub: pages > 1 ? `page ${page}/${pages}` : `${list.length} total`,
+          sub2: curArea.title,
+          over: curKind.key !== 'notes' && list.length > limit,
+          detail: `${curArea.title} › ${curKind.title} · ${list.length} in all${pages > 1 ? ' · j/k pages' : ''}`,
+        }
+        slice.forEach((it, idx) => {
+          const itemUri = it.portalUri && curKind.key === 'windows'
+            ? it.portalUri
+            : `area://${curArea.name}/${curKind.key}/${it.id}`
+          ring[COMPASS[idx]] = {
+            id: it.id,
+            uri: itemUri,
+            label: it.title,
+            sub: it.sub || '',
+            sub2: it.status === 'stale' ? 'ready to archive' : (it.branch || ''),
+            over: it.status === 'stale',
+            status: it.status,
+            detail: it.detail || it.title,
+            meta: { itemId: it.id },
+          }
+        })
+      } else if (r.depth === 3 && curArea && curKind && curItem) {
+        const files = curItem.files ?? []
+        centre = {
+          id: curItem.id,
+          uri: curItem.portalUri || uri,
+          label: curItem.title,
+          sub: curItem.sub || curKind.one,
+          sub2: curItem.branch || curArea.title,
+          over: curItem.status === 'stale',
+          status: curItem.status,
+          detail: curItem.detail || curItem.title,
+          isLeaf: !curItem.portalUri && files.length === 0,
+          meta: { itemId: curItem.id },
+        }
+        files.slice(0, curItem.portalUri ? limit - 1 : limit).forEach((f, idx) => {
+          ring[COMPASS[idx]] = {
+            id: f.id,
+            uri: f.portalUri || `${uri}/${f.id}`,
+            label: f.title,
+            sub: f.sub,
+            sub2: f.portalUri ? '↗ lsp://' : 'changed file',
+            detail: `${f.title} (${f.sub}) · ${f.detail}`,
+            isLeaf: !f.portalUri,
+          }
+        })
+        if (curItem.portalUri) {
+          ring.ne = {
+            id: 'portal-jj',
+            uri: curItem.portalUri,
+            label: 'JJ Stack',
+            sub: curItem.branch || 'commit DAG',
+            sub2: 'cross-domain portal',
+            detail: `Step across portal into ${curItem.portalUri} (press o to return here)`,
+          }
+        }
+      } else {
+        centre = { id: 'root', uri: 'area://root', label: 'Areas', sub: 'home' }
+      }
+
+      return { centre, ring, pagination, crumbs }
+    },
+
+    axes(uri, ctx) {
+      const { r, limit, curArea, curKind, list, pages, page, itemIdx, curItem } = resolveState(uri, ctx.page)
+      const aObj = curArea || data.areas[0]
+      const aIdx = Math.max(0, data.areas.findIndex((a) => a.name === aObj.name))
+
+      const x = { name: 'Lateral', short: 'LAT', plusLabel: 'Next', minusLabel: 'Prev', plus: null, minus: null }
+      const y = { name: 'Stack',   short: 'STK', plusLabel: 'Up',   minusLabel: 'Down', plus: null, minus: null }
+      const z = { name: 'Depth',   short: 'DEP', plusLabel: 'In',   minusLabel: 'Out',  plus: null, minus: null }
+
+      if (r.depth <= 1) {
+        const prevA = data.areas[(aIdx - 1 + data.areas.length) % data.areas.length]
+        const nextA = data.areas[(aIdx + 1) % data.areas.length]
+        x.minus = { label: prevA.title, sub: 'prev area', over: areaOverSix(prevA, limit), uri: `area://${prevA.name}` }
+        x.plus = { label: nextA.title, sub: 'next area', over: areaOverSix(nextA, limit), uri: `area://${nextA.name}` }
+
+        if (r.depth === 1) {
+          z.minus = { label: 'All Areas', sub: 'parent root', uri: 'area://root' }
+        }
+        const firstK = KINDS.find((k) => (aObj.kinds?.[k.key]?.length ?? 0) > 0)
+        if (firstK) {
+          z.plus = {
+            label: firstK.title,
+            sub: `${aObj.kinds[firstK.key].length} items`,
+            over: firstK.key !== 'notes' && aObj.kinds[firstK.key].length > limit,
+            uri: `area://${aObj.name}/${firstK.key}`,
+          }
+        }
+        const overAreas = data.areas.filter((a) => areaOverSix(a, limit))
+        if (overAreas.length && !areaOverSix(aObj, limit)) {
+          y.minus = { label: overAreas[0].title, sub: 'over six!', over: true, uri: `area://${overAreas[0].name}` }
+        }
+        if (aObj.name !== 'home') {
+          y.plus = { label: 'Home', sub: 'top anchor', uri: 'area://home' }
+        }
+      } else if (r.depth === 2 && curKind) {
+        const availKinds = KINDS.filter((k) => (aObj.kinds?.[k.key]?.length ?? 0) > 0)
+        const ki = Math.max(0, availKinds.findIndex((k) => k.key === curKind.key))
+        if (availKinds.length > 1) {
+          const prevK = availKinds[(ki - 1 + availKinds.length) % availKinds.length]
+          const nextK = availKinds[(ki + 1) % availKinds.length]
+          x.minus = { label: prevK.title, sub: `${aObj.kinds[prevK.key].length} · prev`, over: prevK.key !== 'notes' && aObj.kinds[prevK.key].length > limit, uri: `area://${aObj.name}/${prevK.key}` }
+          x.plus = { label: nextK.title, sub: `${aObj.kinds[nextK.key].length} · next`, over: nextK.key !== 'notes' && aObj.kinds[nextK.key].length > limit, uri: `area://${aObj.name}/${nextK.key}` }
+        }
+        if (page > 1) y.plus = { label: `Page ${page - 1}/${pages}`, sub: 'prev six', uri, page: page - 1 }
+        if (page < pages) y.minus = { label: `Page ${page + 1}/${pages}`, sub: 'next six', over: true, uri, page: page + 1 }
+        z.minus = { label: aObj.title, sub: 'parent area', uri: `area://${aObj.name}` }
+        const firstOnPage = list[(page - 1) * limit]
+        if (firstOnPage) {
+          z.plus = { label: firstOnPage.title, sub: 'enter item', uri: `area://${aObj.name}/${curKind.key}/${firstOnPage.id}`, page }
+        }
+      } else if (r.depth === 3 && curKind && curItem) {
+        if (list.length > 1) {
+          const prevIdx = (itemIdx - 1 + list.length) % list.length
+          const nextIdx = (itemIdx + 1) % list.length
+          const prevIt = list[prevIdx]
+          const nextIt = list[nextIdx]
+          x.minus = { label: prevIt.title, sub: `prev ${curKind.one}`, uri: `area://${aObj.name}/${curKind.key}/${prevIt.id}`, page: Math.floor(prevIdx / limit) + 1 }
+          x.plus = { label: nextIt.title, sub: `next ${curKind.one}`, uri: `area://${aObj.name}/${curKind.key}/${nextIt.id}`, page: Math.floor(nextIdx / limit) + 1 }
+        }
+        if (itemIdx > 0) {
+          y.plus = { label: list[0].title, sub: 'most recent', uri: `area://${aObj.name}/${curKind.key}/${list[0].id}`, page: 1 }
+        }
+        if (itemIdx < list.length - 1) {
+          const oldIt = list[list.length - 1]
+          y.minus = { label: oldIt.title, sub: 'oldest', over: oldIt.status === 'stale', uri: `area://${aObj.name}/${curKind.key}/${oldIt.id}`, page: pages }
+        }
+        z.minus = { label: curKind.title, sub: 'parent list', uri: `area://${aObj.name}/${curKind.key}`, page }
+        z.plus = curItem.portalUri
+          ? { label: 'JJ Stack', sub: '↗ jj:// portal', uri: curItem.portalUri, portalScheme: 'jj' }
+          : { label: 'Actions', sub: 'verb ring', openAct: true }
+      }
+
+      const anchor = this.flower(uri, ctx).centre
+      return { anchor, x, y, z }
+    },
+
+    verbs(_targets, uri, ctx) {
+      const r = parseAreaRoute(uri)
+      const canEdit = r.depth >= 2
+      return [
+        { seat: 'e',  id: 'open',    label: 'Open',     sub: 'primary',   tone: 'primary' },
+        { seat: 'se', id: 'file',    label: 'File in…', sub: 'next area', tone: 'normal', disabled: !canEdit },
+        { seat: 'sw', id: 'archive', label: 'Archive',  sub: 'remove',    tone: 'danger', disabled: !canEdit },
+        { seat: 'w',  id: 'undo',    label: 'Undo',     sub: 'last edit', tone: 'normal', disabled: !ctx.canUndo },
+        { seat: 'nw', id: 'inspect', label: 'Inspect',  sub: 'metadata',  tone: 'normal' },
+        { seat: 'ne', id: 'copy',    label: 'Copy URI', sub: 'address',   tone: 'normal' },
+      ]
+    },
+
+    execute(verbId, targets, uri, ctx) {
+      const r = parseAreaRoute(uri)
+      const limit = data.limit || LIMIT
+      if (verbId === 'open') {
+        return { message: `Opened ${targets.map((t) => t.label).join(', ')}` }
+      }
+      if ((verbId === 'archive' || verbId === 'file') && r.depth >= 2 && r.area && r.kind) {
+        const ids = new Set(targets.map((t) => t.meta?.itemId || t.id).filter(Boolean))
+        const aIdx = data.areas.findIndex((a) => a.name === r.area)
+        const src = data.areas[aIdx]
+        const list = src?.kinds?.[r.kind]
+        const matched = list ? list.filter((it) => ids.has(it.id)) : []
+        if (!list || !matched.length) {
+          return { message: `Focus or multi-select (v) an item to ${verbId}` }
+        }
+        const snapshot = cloneJson(data)
+        if (verbId === 'archive') {
+          src.kinds[r.kind] = list.filter((it) => !ids.has(it.id))
+          const rem = src.kinds[r.kind].length
+          const maxPage = Math.max(1, Math.ceil(rem / limit))
+          const nowClean = rem <= limit ? ` · ${src.title} ${r.kind} now ${rem}/${limit} ✓` : ` · ${rem}/${limit}`
+          return {
+            message: `Archived ${matched.length} item${matched.length === 1 ? '' : 's'}${nowClean}`,
+            navigateTo: r.depth === 3 ? `area://${r.area}/${r.kind}` : uri,
+            page: Math.min(ctx.page, maxPage),
+            undoLabel: `Archive ${matched.length}`,
+            undo: () => { data = snapshot },
+          }
+        }
+        const dst = data.areas[(aIdx + 1) % data.areas.length]
+        src.kinds[r.kind] = list.filter((it) => !ids.has(it.id))
+        dst.kinds[r.kind] = [...matched, ...(dst.kinds[r.kind] ?? [])]
+        const rem = src.kinds[r.kind].length
+        const maxPage = Math.max(1, Math.ceil(rem / limit))
+        return {
+          message: `Filed ${matched.length} item${matched.length === 1 ? '' : 's'} → ${dst.title}`,
+          navigateTo: r.depth === 3 ? `area://${r.area}/${r.kind}` : uri,
+          page: Math.min(ctx.page, maxPage),
+          undoLabel: `File into ${dst.title}`,
+          undo: () => { data = snapshot },
+        }
+      }
+      return { message: `Executed ${verbId}` }
+    },
+
+    census() {
+      const limit = data.limit || LIMIT
+      const out = []
+      for (const a of data.areas) {
+        for (const k of KINDS) {
+          if (k.key === 'notes') continue
+          const count = a.kinds?.[k.key]?.length ?? 0
+          out.push({ collection: `${a.name}/${k.key}`, count, limit, over: count > limit })
+        }
+      }
+      return out
+    },
+
+    reset() {
+      data = cloneJson(initialSeed)
+    },
+  }
+}
+
+// Honeycomb Reference Plugin 2: Jujutsu Commit DAG (jj://)
+// Natural 3D DAG axes: X = Sibling Topics (±TOP), Y = Commit Stack (±STK), Z = Change ↔ Files (±DEP).
+// Supports multi-select Squash / Rebase / Split / Abandon + Undo, plus portal to lsp://.
+
+const SEED_REPO = {
+  repo: 'honeycomb',
+  topics: [
+    {
+      id: 'nav',
+      title: 'feat/nav-controls',
+      commits: [
+        {
+          id: 'kqz1', title: 'kqz1 · Plugin SDK', bookmark: 'feat/nav-controls', sub: 'working copy @', status: 'active',
+          detail: 'Dual-topology HoneycombEngine + 5 reference plugins + Rocket shell',
+          files: [
+            { id: 'hub.js', title: 'hub.js', sub: '+95 −32', detail: 'Focus-then-enter + 3D cube overlay', portalUri: 'lsp://honeycomb/fn:computeViews' },
+            { id: 'engine.js', title: 'engine.js', sub: '+320 −0', detail: 'Plugin runtime, portals, freezeWhileFocused' },
+            { id: 'core.js', title: 'core.js', sub: '+148 −0', detail: 'Axial hex + (1,1,1) cube projection' },
+            { id: 'rocket.js', title: 'rocket.js', sub: '+410 −0', detail: 'Domain-agnostic Datastar + Rocket shell' },
+          ],
+        },
+        {
+          id: 'mpr4', title: 'mpr4 · 3D cube faces', sub: 'parent −1', status: 'ready',
+          detail: 'Draw cube edges over centre hex with all 6 faces labeled + arrows',
+          files: [
+            { id: 'nav-prototype.nu', title: 'nav-prototype.nu', sub: '+162 −74', detail: 'Single hero cube + 6 labeled faces' },
+            { id: 'cube.css', title: 'cube.css', sub: '+44 −12', detail: 'Solid front / dashed back edge tokens' },
+          ],
+        },
+        {
+          id: 'twx9', title: 'twx9 · Verb ring fix', sub: 'parent −2', status: 'ready',
+          detail: 'Resolve ACT verbs against underlying dataRing & clamp pages on Archive',
+          files: [
+            { id: 'model.ts', title: 'model.ts', sub: '+38 −11', detail: 'Guarded undoStack + page clamping' },
+          ],
+        },
+        {
+          id: 'bvn2', title: 'bvn2 · Base main', bookmark: 'main', sub: 'trunk', status: 'idle',
+          detail: 'Honeycomb flake + rule-of-6 census policy',
+          files: [
+            { id: 'default.nix', title: 'default.nix', sub: '+28 −4', detail: 'Canonical axes, project, lift, rotate' },
+            { id: 'census.nix', title: 'census.nix', sub: '+12 −2', detail: 'Rule of 6 directory audit' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'sse',
+      title: 'feat/opencode-sse',
+      commits: [
+        {
+          id: 'zlc7', title: 'zlc7 · http-nu bus', bookmark: 'feat/opencode-sse', sub: 'working copy', status: 'active',
+          detail: 'Stream Datastar patch-signals over .bus sub nav',
+          files: [
+            { id: 'server.nu', title: 'server.nu', sub: '+88 −19', detail: 'SSE endpoint + plugin JSON routes' },
+          ],
+        },
+        {
+          id: 'vkm3', title: 'vkm3 · ComposerPill', sub: 'parent −1', status: 'idle',
+          detail: 'Bridge OpenCode composer input into Honeycomb panel',
+          files: [
+            { id: 'pill.tsx', title: 'pill.tsx', sub: '+52 −8', detail: 'Keyboard passthrough in NORMAL mode' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'xr',
+      title: 'exp/cube-shader',
+      commits: [
+        {
+          id: 'pqr3', title: 'pqr3 · Voxel bevels', bookmark: 'exp/cube-shader', sub: 'wip', status: 'open',
+          detail: 'WGSL shader for crisp Von Neumann edges in jj-dojo VR',
+          files: [
+            { id: 'voxel.wgsl', title: 'voxel.wgsl', sub: '+72 −14', detail: 'Distance-field edge anti-aliasing' },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+
+function createJjPlugin(seed = SEED_REPO) {
+  const initialSeed = cloneJson(seed)
+  let repo = cloneJson(initialSeed)
+
+  const findCommit = (changeId) => {
+    for (let ti = 0; ti < repo.topics.length; ti++) {
+      const t = repo.topics[ti]
+      const ci = t.commits.findIndex((c) => c.id === changeId)
+      if (ci >= 0) return { topic: t, topicIdx: ti, commit: t.commits[ci], commitIdx: ci }
+    }
+    return { topic: repo.topics[0], topicIdx: 0, commit: repo.topics[0].commits[0], commitIdx: 0 }
+  }
+
+  const parseJj = (uri) => {
+    const { segments } = parseUri(uri)
+    // jj://honeycomb -> stack overview (default @ kqz1)
+    // jj://honeycomb/kqz1 -> commit view
+    // jj://honeycomb/kqz1/hub.js -> file view
+    return {
+      repoName: segments[0] || repo.repo,
+      changeId: segments[1] || null,
+      fileId: segments[2] || null,
+    }
+  }
+
+  return {
+    id: 'jj',
+    title: 'Jujutsu',
+    scheme: 'jj',
+    badge: 'JJ',
+    rootUri: 'jj://honeycomb/kqz1',
+    seatPolicy: { strategy: 'ranked' },
+
+    flower(uri) {
+      const { repoName, changeId, fileId } = parseJj(uri)
+      const loc = findCommit(changeId || repo.topics[0].commits[0]?.id)
+      const { topic, commit } = loc
+
+      const crumbs = [
+        { label: `jj:${repoName}`, uri: `jj://${repoName}` },
+      ]
+      if (changeId && commit) {
+        crumbs.push({ label: commit.id, uri: `jj://${repoName}/${commit.id}` })
+      }
+      if (fileId) {
+        crumbs.push({ label: fileId, uri: `jj://${repoName}/${commit.id}/${fileId}` })
+      }
+
+      // Overview: all commits across active topic + sibling topic heads
+      if (!changeId) {
+        const heads = repo.topics.map((t) => ({ topic: t, head: t.commits[0] })).filter((x) => x.head)
+        const centre = {
+          id: repoName,
+          uri: `jj://${repoName}/${topic.commits[0].id}`,
+          label: `${repoName} DAG`,
+          sub: `${repo.topics.length} topics`,
+          sub2: `${repo.topics.reduce((s, t) => s + t.commits.length, 0)} changes`,
+          detail: `Jujutsu commit DAG · Tab for 3D Cube (X=Topics, Y=Stack, Z=Files)`,
+        }
+        const ring = {}
+        const items = [...topic.commits.slice(0, 4), ...heads.slice(1).map((h) => h.head)]
+        items.slice(0, LIMIT).forEach((c, idx) => {
+          ring[COMPASS[idx]] = {
+            id: c.id,
+            uri: `jj://${repoName}/${c.id}`,
+            label: c.title,
+            sub: c.bookmark || c.sub,
+            status: c.status,
+            detail: c.detail,
+            meta: { changeId: c.id },
+          }
+        })
+        return { centre, ring, crumbs }
+      }
+
+      // File focus view
+      if (fileId) {
+        const f = commit.files.find((x) => x.id === fileId) || commit.files[0]
+        const centre = {
+          id: f.id,
+          uri: f.portalUri || uri,
+          label: f.title,
+          sub: f.sub,
+          sub2: `${commit.id} · ${topic.title}`,
+          detail: f.detail,
+          isLeaf: !f.portalUri,
+        }
+        const ring = {}
+        if (f.portalUri) {
+          ring.e = {
+            id: 'lsp-portal',
+            uri: f.portalUri,
+            label: 'Inspect Symbol',
+            sub: 'computeViews',
+            sub2: '↗ lsp://',
+            detail: `Cross-domain portal into LSP call graph (${f.portalUri})`,
+          }
+        }
+        ring.w = {
+          id: 'back-change',
+          uri: `jj://${repoName}/${commit.id}`,
+          label: commit.id,
+          sub: 'parent change',
+          detail: `Return to change ${commit.title}`,
+        }
+        return { centre, ring, crumbs }
+      }
+
+      // Change view: centre is change, petals are changed files + parent/sibling portal
+      const centre = {
+        id: commit.id,
+        uri: commit.files[0]?.portalUri || `jj://${repoName}/${commit.id}/${commit.files[0]?.id || ''}`,
+        label: commit.title,
+        sub: commit.bookmark || commit.sub,
+        sub2: `${commit.files.length} files`,
+        status: commit.status,
+        detail: `${commit.detail} · Tab for 3D DAG (Y=parent/child, X=sibling topic, Z=files)`,
+        meta: { changeId: commit.id },
+      }
+      const ring = {}
+      commit.files.slice(0, 4).forEach((f, idx) => {
+        ring[COMPASS[idx]] = {
+          id: f.id,
+          uri: f.portalUri || `jj://${repoName}/${commit.id}/${f.id}`,
+          label: f.title,
+          sub: f.sub,
+          sub2: f.portalUri ? '↗ lsp://' : 'diff',
+          detail: f.detail,
+          isLeaf: false,
+          meta: { changeId: commit.id, fileId: f.id },
+        }
+      })
+      const parentCommit = topic.commits[loc.commitIdx + 1]
+      if (parentCommit) {
+        ring.nw = {
+          id: parentCommit.id,
+          uri: `jj://${repoName}/${parentCommit.id}`,
+          label: parentCommit.id,
+          sub: 'parent commit',
+          detail: `Parent: ${parentCommit.title} — ${parentCommit.detail}`,
+          meta: { changeId: parentCommit.id },
+        }
+      }
+      const nextTopic = repo.topics[(loc.topicIdx + 1) % repo.topics.length]
+      if (nextTopic && nextTopic.id !== topic.id && nextTopic.commits[0]) {
+        ring.ne = {
+          id: nextTopic.commits[0].id,
+          uri: `jj://${repoName}/${nextTopic.commits[0].id}`,
+          label: nextTopic.commits[0].id,
+          sub: nextTopic.title,
+          detail: `Sibling topic ${nextTopic.title}: ${nextTopic.commits[0].detail}`,
+          meta: { changeId: nextTopic.commits[0].id },
+        }
+      }
+      return { centre, ring, crumbs }
+    },
+
+    axes(uri) {
+      const { repoName, changeId, fileId } = parseJj(uri)
+      const loc = findCommit(changeId || repo.topics[0].commits[0]?.id)
+      const { topic, topicIdx, commit, commitIdx } = loc
+
+      const prevTopic = repo.topics[(topicIdx - 1 + repo.topics.length) % repo.topics.length]
+      const nextTopic = repo.topics[(topicIdx + 1) % repo.topics.length]
+      const childCommit = commitIdx > 0 ? topic.commits[commitIdx - 1] : null
+      const parentCommit = commitIdx < topic.commits.length - 1 ? topic.commits[commitIdx + 1] : null
+
+      const x = {
+        name: 'Topic',
+        short: 'TOP',
+        plusLabel: 'Next',
+        minusLabel: 'Prev',
+        minus: prevTopic.id !== topic.id && prevTopic.commits[0]
+          ? { label: prevTopic.commits[0].id, sub: prevTopic.title, uri: `jj://${repoName}/${prevTopic.commits[0].id}` }
+          : null,
+        plus: nextTopic.id !== topic.id && nextTopic.commits[0]
+          ? { label: nextTopic.commits[0].id, sub: nextTopic.title, uri: `jj://${repoName}/${nextTopic.commits[0].id}` }
+          : null,
+      }
+      const y = {
+        name: 'Stack',
+        short: 'STK',
+        plusLabel: 'Child',
+        minusLabel: 'Parent',
+        plus: childCommit ? { label: childCommit.title, sub: 'descendant', uri: `jj://${repoName}/${childCommit.id}` } : null,
+        minus: parentCommit ? { label: parentCommit.title, sub: 'ancestor', uri: `jj://${repoName}/${parentCommit.id}` } : null,
+      }
+      const firstFile = commit.files[0]
+      const z = {
+        name: 'Files',
+        short: 'DEP',
+        plusLabel: 'In',
+        minusLabel: 'Out',
+        minus: fileId
+          ? { label: commit.id, sub: 'change', uri: `jj://${repoName}/${commit.id}` }
+          : { label: `${repoName} DAG`, sub: 'all topics', uri: `jj://${repoName}` },
+        plus: fileId
+          ? (firstFile?.portalUri
+            ? { label: 'LSP Symbol', sub: '↗ lsp://', uri: firstFile.portalUri, portalScheme: 'lsp' }
+            : { label: 'Actions', sub: 'verb ring', openAct: true })
+          : (firstFile
+            ? { label: firstFile.title, sub: firstFile.portalUri ? '↗ lsp://' : firstFile.sub, uri: firstFile.portalUri || `jj://${repoName}/${commit.id}/${firstFile.id}` }
+            : { label: 'Actions', sub: 'verb ring', openAct: true }),
+      }
+
+      return {
+        anchor: this.flower(uri).centre,
+        x,
+        y,
+        z,
+      }
+    },
+
+    verbs(_targets, _uri, ctx) {
+      return [
+        { seat: 'e',  id: 'squash',  label: 'Squash',  sub: 'into parent', tone: 'primary' },
+        { seat: 'se', id: 'rebase',  label: 'Rebase',  sub: 'onto main',   tone: 'normal' },
+        { seat: 'sw', id: 'split',   label: 'Split',   sub: 'new change',  tone: 'normal' },
+        { seat: 'w',  id: 'undo',    label: 'Undo',    sub: 'jj op undo',  tone: 'normal', disabled: !ctx.canUndo },
+        { seat: 'nw', id: 'inspect', label: 'Inspect', sub: 'diff stat',   tone: 'normal' },
+        { seat: 'ne', id: 'abandon', label: 'Abandon', sub: 'drop change', tone: 'danger' },
+      ]
+    },
+
+    execute(verbId, targets, uri) {
+      const { repoName, changeId } = parseJj(uri)
+      const loc = findCommit(changeId || targets[0]?.meta?.changeId || repo.topics[0].commits[0]?.id)
+      const snapshot = cloneJson(repo)
+
+      if (verbId === 'squash') {
+        const parent = loc.topic.commits[loc.commitIdx + 1]
+        if (!parent) return { message: `${loc.commit.id} has no parent commit to squash into` }
+        parent.files = [...loc.commit.files, ...parent.files].slice(0, LIMIT)
+        parent.detail = `${parent.detail} + squashed ${loc.commit.id}`
+        loc.topic.commits.splice(loc.commitIdx, 1)
+        return {
+          message: `jj squash ${loc.commit.id} → ${parent.id}`,
+          navigateTo: `jj://${repoName}/${parent.id}`,
+          undoLabel: `jj squash ${loc.commit.id}`,
+          undo: () => { repo = snapshot },
+        }
+      }
+
+      if (verbId === 'split') {
+        const newId = `spl${(loc.topic.commits.length + 1)}`
+        const splitCommit = {
+          id: newId,
+          title: `${newId} · Split of ${loc.commit.id}`,
+          sub: 'new child',
+          status: 'active',
+          detail: `Split from ${loc.commit.title}`,
+          files: loc.commit.files.slice(0, 1),
+        }
+        loc.topic.commits.splice(loc.commitIdx, 0, splitCommit)
+        return {
+          message: `jj split ${loc.commit.id} → created ${newId}`,
+          navigateTo: `jj://${repoName}/${newId}`,
+          undoLabel: `jj split ${loc.commit.id}`,
+          undo: () => { repo = snapshot },
+        }
+      }
+
+      if (verbId === 'rebase') {
+        loc.commit.sub = 'rebased onto main'
+        loc.commit.status = 'ready'
+        return {
+          message: `jj rebase -r ${loc.commit.id} -d main`,
+          undoLabel: `jj rebase ${loc.commit.id}`,
+          undo: () => { repo = snapshot },
+        }
+      }
+
+      if (verbId === 'abandon') {
+        if (loc.topic.commits.length <= 1) return { message: 'Cannot abandon last change in topic' }
+        const next = loc.topic.commits[loc.commitIdx + 1] || loc.topic.commits[0]
+        loc.topic.commits.splice(loc.commitIdx, 1)
+        return {
+          message: `jj abandon ${loc.commit.id}`,
+          navigateTo: `jj://${repoName}/${next.id}`,
+          undoLabel: `jj abandon ${loc.commit.id}`,
+          undo: () => { repo = snapshot },
+        }
+      }
+
+      return { message: `jj ${verbId} on ${loc.commit.id}` }
+    },
+
+    census() {
+      const entries = [
+        { collection: 'jj/topics', count: repo.topics.length, limit: LIMIT, over: repo.topics.length > LIMIT },
+      ]
+      for (const t of repo.topics) {
+        entries.push({ collection: `jj/${t.id}`, count: t.commits.length, limit: LIMIT, over: t.commits.length > LIMIT })
+      }
+      return entries
+    },
+
+    reset() {
+      repo = cloneJson(initialSeed)
+    },
+  }
+}
+
+// Honeycomb Reference Plugin 3: Codebase & Call Graph (lsp://)
+// Demonstrates PINNED semantic facets (Definition / Callers / Callees / Types / Tests / Blame)
+// so muscle memory never shifts across symbols, plus cyclic graph navigation where `o` unwinds
+// history while `-Z` climbs to the structural module parent.
+
+const SYMBOLS = [
+  {
+    id: 'fn:computeViews',
+    name: 'computeViews',
+    module: 'mod:sdk',
+    sig: '(state: EngineState) => RenderFrame',
+    file: 'sdk/engine.js:142',
+    detail: 'Projects active plugin FlowerView + 3D AxisFrame from a single URI state',
+    callers: ['fn:renderStage', 'fn:handleDirection'],
+    callees: ['fn:axisRolesFor', 'fn:renderStage'], // intentional cycle for testing history vs -Z
+    types: ['RenderFrame', 'AxisFrame', 'FlowerView'],
+    tests: ['test:portal-roundtrip', 'test:freeze-buffer'],
+    blame: { commit: 'kqz1', author: 'schlich', portalUri: 'jj://honeycomb/kqz1' },
+    tracePortal: 'trace://prod/trace-9f2a/span-render',
+  },
+  {
+    id: 'fn:renderStage',
+    name: 'renderStage',
+    module: 'mod:sdk',
+    sig: '(frame: RenderFrame) => SVGTemplate',
+    file: 'sdk/rocket.js:218',
+    detail: 'Renders 2D pointy-top hex flower or 3D cube-edges overlay with 6 labeled faces',
+    callers: ['fn:computeViews'],
+    callees: ['fn:cubeFaces', 'fn:computeViews'],
+    types: ['RenderFrame', 'CubeNode'],
+    tests: ['test:cube-faces-6'],
+    blame: { commit: 'mpr4', author: 'schlich', portalUri: 'jj://honeycomb/mpr4' },
+    tracePortal: 'trace://prod/trace-9f2a/span-render',
+  },
+  {
+    id: 'fn:axisRolesFor',
+    name: 'axisRolesFor',
+    module: 'mod:core',
+    sig: '(rotation: 0 | 1 | 2) => Record<Axis, Axis>',
+    file: 'sdk/core.js:84',
+    detail: '120-degree cyclic permutation of (x, y, z) axes matching nix/default.nix rotate',
+    callers: ['fn:computeViews'],
+    callees: [],
+    types: ['Axis', 'Compass'],
+    tests: ['test:rotate-3-identity'],
+    blame: { commit: 'bvn2', author: 'schlich', portalUri: 'jj://honeycomb/bvn2' },
+  },
+  {
+    id: 'fn:cubeFaces',
+    name: 'cubeFaces',
+    module: 'mod:core',
+    sig: '(cx, cy, cz, half, yaw, pitch) => CubeGeom',
+    file: 'sdk/core.js:165',
+    detail: 'Projects unit cube along (1, 1, 1) diagonal with front/back edges & 6 face centres',
+    callers: ['fn:renderStage'],
+    callees: ['fn:project3D'],
+    types: ['CubeGeom', 'Point3D'],
+    tests: ['test:cube-symmetry'],
+    blame: { commit: 'mpr4', author: 'schlich', portalUri: 'jj://honeycomb/mpr4' },
+  },
+  {
+    id: 'fn:handleDirection',
+    name: 'handleDirection',
+    module: 'mod:sdk',
+    sig: '(dir: Compass) => void',
+    file: 'sdk/engine.js:310',
+    detail: 'Routes h/l/y/u/n/m across NORMAL, SELECT, ACT, and 3D Cube axis glides',
+    callers: [],
+    callees: ['fn:computeViews'],
+    types: ['Compass', 'Mode'],
+    tests: ['test:act-verb-ring'],
+    blame: { commit: 'twx9', author: 'schlich', portalUri: 'jj://honeycomb/twx9' },
+  },
+  {
+    id: 'fn:project3D',
+    name: 'project3D',
+    module: 'mod:core',
+    sig: '(x, y, z, yaw, pitch) => Point3D',
+    file: 'sdk/core.js:140',
+    detail: 'Canonical (1, 1, 1) isometric transform with optional yaw/pitch orbit',
+    callers: ['fn:cubeFaces'],
+    callees: [],
+    types: ['Point3D'],
+    tests: ['test:iso-basis'],
+    blame: { commit: 'bvn2', author: 'schlich', portalUri: 'jj://honeycomb/bvn2' },
+  },
+]
+
+const MODULES = [
+  { id: 'mod:sdk',  title: 'sdk/engine', sub: 'runtime',  detail: 'Engine, modal state, portals, Rocket shell' },
+  { id: 'mod:core', title: 'sdk/core',   sub: 'geometry', detail: 'Hex axial coords, 3D cube projection, rotation' },
+]
+
+function createLspPlugin() {
+  let activeNote = ''
+
+  const findSym = (id) => SYMBOLS.find((s) => s.id === id) || SYMBOLS[0]
+  const findMod = (id) => MODULES.find((m) => m.id === id) || MODULES[0]
+
+  const parseLsp = (uri) => {
+    const { segments } = parseUri(uri)
+    // lsp://honeycomb/fn:computeViews
+    // lsp://honeycomb/fn:computeViews/callers
+    // lsp://honeycomb/mod:sdk
+    return {
+      repo: segments[0] || 'honeycomb',
+      node: segments[1] || 'fn:computeViews',
+      facet: segments[2] || null,
+    }
+  }
+
+  return {
+    id: 'lsp',
+    title: 'LSP Graph',
+    scheme: 'lsp',
+    badge: 'LSP',
+    rootUri: 'lsp://honeycomb/fn:computeViews',
+    seatPolicy: { strategy: 'pinned' },
+
+    flower(uri) {
+      const { repo, node, facet } = parseLsp(uri)
+      const crumbs = [{ label: `lsp:${repo}`, uri: `lsp://${repo}/mod:sdk` }]
+
+      // Module view (structural parent of symbols)
+      if (node.startsWith('mod:')) {
+        const mod = findMod(node)
+        const syms = SYMBOLS.filter((s) => s.module === mod.id)
+        crumbs.push({ label: mod.title, uri: `lsp://${repo}/${mod.id}` })
+        const ring = {}
+        syms.slice(0, LIMIT).forEach((s, idx) => {
+          ring[COMPASS[idx]] = {
+            id: s.id,
+            uri: `lsp://${repo}/${s.id}`,
+            label: s.name,
+            sub: s.file,
+            detail: `${s.sig} · ${s.detail}`,
+          }
+        })
+        return {
+          centre: {
+            id: mod.id,
+            uri: syms[0] ? `lsp://${repo}/${syms[0].id}` : uri,
+            label: mod.title,
+            sub: `${syms.length} symbols`,
+            sub2: mod.sub,
+            detail: mod.detail,
+          },
+          ring,
+          crumbs,
+        }
+      }
+
+      const sym = findSym(node)
+      const mod = findMod(sym.module)
+      crumbs.push({ label: mod.title, uri: `lsp://${repo}/${mod.id}` })
+      crumbs.push({ label: sym.name, uri: `lsp://${repo}/${sym.id}` })
+
+      // Facet sub-view (callers / callees / types / tests)
+      if (facet) {
+        crumbs.push({ label: facet, uri: `lsp://${repo}/${sym.id}/${facet}` })
+        const ring = {}
+        if (facet === 'callers' || facet === 'callees') {
+          const refs = sym[facet].map((id) => findSym(id))
+          refs.slice(0, LIMIT).forEach((s, idx) => {
+            ring[COMPASS[idx]] = {
+              id: s.id,
+              uri: `lsp://${repo}/${s.id}`,
+              label: s.name,
+              sub: s.file,
+              detail: `${facet === 'callers' ? 'Calls' : 'Called by'} ${sym.name}: ${s.detail}`,
+            }
+          })
+          return {
+            centre: {
+              id: `${sym.id}:${facet}`,
+              uri: refs[0] ? `lsp://${repo}/${refs[0].id}` : uri,
+              label: `${sym.name} · ${facet}`,
+              sub: `${refs.length} refs`,
+              sub2: 'cycle-safe (o back)',
+              detail: `Step into any ${facet.slice(0, -1)}; press o to unwind history even across cycles`,
+            },
+            ring,
+            crumbs,
+          }
+        }
+        const list = facet === 'types' ? sym.types : sym.tests
+        list.slice(0, LIMIT).forEach((item, idx) => {
+          ring[COMPASS[idx]] = {
+            id: item,
+            uri: `${uri}/${item}`,
+            label: item,
+            sub: facet === 'types' ? 'type' : 'passing ✓',
+            status: facet === 'tests' ? 'ready' : undefined,
+            isLeaf: true,
+            detail: `${sym.name} ${facet}: ${item}`,
+          }
+        })
+        return {
+          centre: {
+            id: `${sym.id}:${facet}`,
+            uri,
+            label: `${sym.name} · ${facet}`,
+            sub: `${list.length} items`,
+            isLeaf: true,
+            detail: `${facet} for ${sym.name} (${sym.sig})`,
+          },
+          ring,
+          crumbs,
+        }
+      }
+
+      // Symbol view: 6 PINNED semantic facets (always same key for every symbol!)
+      const ring = {
+        e: {
+          id: 'def',
+          uri: sym.tracePortal || `lsp://${repo}/${sym.id}/types`,
+          label: 'Definition',
+          sub: sym.file,
+          sub2: sym.tracePortal ? '↗ trace://' : 'source',
+          detail: `${sym.sig} @ ${sym.file}${sym.tracePortal ? ' (enter to jump to live trace span)' : ''}`,
+        },
+        se: {
+          id: 'callers',
+          uri: `lsp://${repo}/${sym.id}/callers`,
+          label: 'Callers',
+          sub: `${sym.callers.length} refs`,
+          dim: sym.callers.length === 0,
+          detail: sym.callers.length ? `Called by: ${sym.callers.join(', ')}` : 'No callers',
+        },
+        sw: {
+          id: 'callees',
+          uri: `lsp://${repo}/${sym.id}/callees`,
+          label: 'Callees',
+          sub: `${sym.callees.length} refs`,
+          dim: sym.callees.length === 0,
+          detail: sym.callees.length ? `Calls: ${sym.callees.join(', ')}` : 'Leaf function',
+        },
+        w: {
+          id: 'types',
+          uri: `lsp://${repo}/${sym.id}/types`,
+          label: 'Types',
+          sub: `${sym.types.length} defs`,
+          detail: `Types: ${sym.types.join(', ')}`,
+        },
+        nw: {
+          id: 'tests',
+          uri: `lsp://${repo}/${sym.id}/tests`,
+          label: 'Tests',
+          sub: `${sym.tests.length} pass`,
+          status: 'ready',
+          detail: `Tests: ${sym.tests.join(', ')}`,
+        },
+        ne: {
+          id: 'blame',
+          uri: sym.blame.portalUri,
+          label: 'Blame',
+          sub: `${sym.blame.commit} · ${sym.blame.author}`,
+          sub2: '↗ jj://',
+          detail: `Last touched in ${sym.blame.commit} — enter to jump to JJ commit DAG`,
+        },
+      }
+
+      return {
+        centre: {
+          id: sym.id,
+          uri: sym.callees[0] ? `lsp://${repo}/${sym.callees[0]}` : uri,
+          label: sym.name,
+          sub: sym.file,
+          sub2: activeNote || '6 pinned facets',
+          detail: `${sym.sig} · ${sym.detail}`,
+        },
+        ring,
+        crumbs,
+      }
+    },
+
+    axes(uri) {
+      const { repo, node } = parseLsp(uri)
+      if (node.startsWith('mod:')) {
+        const mIdx = Math.max(0, MODULES.findIndex((m) => m.id === node))
+        const mod = MODULES[mIdx]
+        const other = MODULES[(mIdx + 1) % MODULES.length]
+        const firstSym = SYMBOLS.find((s) => s.module === mod.id) || SYMBOLS[0]
+        return {
+          anchor: this.flower(uri).centre,
+          x: {
+            name: 'Modules', short: 'MOD', plusLabel: 'Next', minusLabel: 'Prev',
+            plus: { label: other.title, sub: other.sub, uri: `lsp://${repo}/${other.id}` },
+            minus: { label: other.title, sub: other.sub, uri: `lsp://${repo}/${other.id}` },
+          },
+          y: { name: 'Callers', short: 'CAL', plusLabel: 'Caller', minusLabel: 'Callee', plus: null, minus: null },
+          z: {
+            name: 'Depth', short: 'DEP', plusLabel: 'Symbol', minusLabel: 'Out',
+            plus: { label: firstSym.name, sub: firstSym.file, uri: `lsp://${repo}/${firstSym.id}` },
+            minus: null,
+          },
+        }
+      }
+
+      const idx = Math.max(0, SYMBOLS.findIndex((s) => s.id === node))
+      const sym = SYMBOLS[idx]
+      const prevSym = SYMBOLS[(idx - 1 + SYMBOLS.length) % SYMBOLS.length]
+      const nextSym = SYMBOLS[(idx + 1) % SYMBOLS.length]
+      const caller = sym.callers[0] ? findSym(sym.callers[0]) : null
+      const callee = sym.callees[0] ? findSym(sym.callees[0]) : null
+      const mod = findMod(sym.module)
+
+      return {
+        anchor: this.flower(uri).centre,
+        x: {
+          name: 'Symbols',
+          short: 'SYM',
+          plusLabel: 'Next',
+          minusLabel: 'Prev',
+          minus: { label: prevSym.name, sub: prevSym.file, uri: `lsp://${repo}/${prevSym.id}` },
+          plus: { label: nextSym.name, sub: nextSym.file, uri: `lsp://${repo}/${nextSym.id}` },
+        },
+        y: {
+          name: 'Call Graph',
+          short: 'CAL',
+          plusLabel: 'Caller',
+          minusLabel: 'Callee',
+          plus: caller ? { label: caller.name, sub: 'caller', uri: `lsp://${repo}/${caller.id}` } : null,
+          minus: callee ? { label: callee.name, sub: 'callee', uri: `lsp://${repo}/${callee.id}` } : null,
+        },
+        z: {
+          name: 'Module',
+          short: 'MOD',
+          plusLabel: 'Blame/JJ',
+          minusLabel: 'Module',
+          minus: { label: mod.title, sub: 'structural parent', uri: `lsp://${repo}/${mod.id}` },
+          plus: sym.tracePortal
+            ? { label: 'Live Span', sub: '↗ trace://', uri: sym.tracePortal, portalScheme: 'trace' }
+            : { label: `jj:${sym.blame.commit}`, sub: '↗ jj://', uri: sym.blame.portalUri, portalScheme: 'jj' },
+        },
+      }
+    },
+
+    verbs(_targets, _uri, ctx) {
+      return [
+        { seat: 'e',  id: 'open',     label: 'Open Def',  sub: 'in editor', tone: 'primary' },
+        { seat: 'se', id: 'run-test', label: 'Run Tests', sub: 'unit suite', tone: 'normal' },
+        { seat: 'sw', id: 'rename',   label: 'Rename',    sub: 'LSP refac', tone: 'normal' },
+        { seat: 'w',  id: 'undo',     label: 'Undo',      sub: 'revert',    tone: 'normal', disabled: !ctx.canUndo },
+        { seat: 'nw', id: 'inspect',  label: 'Hover Sig', sub: 'type info', tone: 'normal' },
+        { seat: 'ne', id: 'copy',     label: 'Copy URI',  sub: 'lsp://',    tone: 'normal' },
+      ]
+    },
+
+    execute(verbId, targets) {
+      const target = targets[0]?.label || 'symbol'
+      if (verbId === 'run-test') {
+        const prev = activeNote
+        activeNote = 'tests passed ✓'
+        return {
+          message: `Ran tests for ${target} — all passing ✓`,
+          undoLabel: 'Clear test status',
+          undo: () => { activeNote = prev },
+        }
+      }
+      if (verbId === 'rename') {
+        return { message: `LSP prepareRename ready for ${target}` }
+      }
+      return { message: `LSP ${verbId} → ${target}` }
+    },
+
+    census() {
+      return [
+        { collection: 'lsp/facets', count: 6, limit: LIMIT, over: false },
+        { collection: 'lsp/symbols', count: SYMBOLS.length, limit: LIMIT, over: SYMBOLS.length > LIMIT },
+      ]
+    },
+
+    reset() {
+      activeNote = ''
+    },
+  }
+}
+
+// Honeycomb Reference Plugin 4: Observability & Live Incident Triage (trace://)
+// Demonstrates seatPolicy.freezeWhileFocused: live telemetry spikes buffer onto a pulsing
+// indicator instead of shuffling seats under the user's fingers while triaging!
+
+const WINDOWS = ['−15m', '−5m', 'now']
+
+const SEED_TRACES = [
+  {
+    id: 'trace-9f2a',
+    title: 'checkout · 503',
+    service: 'checkout-api',
+    p99: '940ms',
+    status: 'error',
+    over: true,
+    windowIdx: 2,
+    detail: 'Spike on POST /v2/checkout — DB pool exhaustion in billing-ledger',
+    agentPortal: 'agent://fleet/t-triage',
+    spans: [
+      { id: 'span-edge',   title: 'edge-proxy',     sub: '18ms',  status: 'active', detail: 'TLS termination + JWT validation' },
+      { id: 'span-auth',   title: 'auth-refresh',   sub: '42ms',  status: 'active', detail: 'Single-flight OAuth lock check' },
+      { id: 'span-render', title: 'render-summary', sub: '310ms', status: 'waiting', detail: 'Hot path inside computeViews (portal → lsp://)', portalUri: 'lsp://honeycomb/fn:computeViews' },
+      { id: 'span-db',     title: 'pg · ledger',    sub: '570ms', status: 'error', over: true, detail: 'Lock wait on invoices_pkey (connection pool 64/64)' },
+    ],
+  },
+  {
+    id: 'trace-4c1b',
+    title: 'auth · 200',
+    service: 'auth-worker',
+    p99: '64ms',
+    status: 'ready',
+    over: false,
+    windowIdx: 1,
+    detail: 'Nominal token exchange latency after single-flight lock patch',
+    spans: [
+      { id: 'span-a1', title: 'token-verify', sub: '12ms', status: 'ready', detail: 'Ed25519 signature check' },
+      { id: 'span-a2', title: 'redis-fetch',  sub: '52ms', status: 'ready', detail: 'Session cache hit' },
+    ],
+  },
+  {
+    id: 'trace-7e8d',
+    title: 'ingest · 429',
+    service: 'event-ingest',
+    p99: '410ms',
+    status: 'waiting',
+    over: false,
+    windowIdx: 2,
+    detail: 'Elevated burst rate from webhook replay queue',
+    spans: [
+      { id: 'span-i1', title: 'rate-limiter', sub: '220ms', status: 'waiting', detail: 'Token bucket backpressure' },
+      { id: 'span-i2', title: 'kafka-ack',    sub: '190ms', status: 'active', detail: 'Partition 3 leader sync' },
+    ],
+  },
+  {
+    id: 'trace-1b5f',
+    title: 'search · 200',
+    service: 'search-index',
+    p99: '88ms',
+    status: 'idle',
+    over: false,
+    windowIdx: 0,
+    detail: 'Healthy full-text shard fanout',
+    spans: [
+      { id: 'span-s1', title: 'shard-fanout', sub: '88ms', status: 'idle', detail: '6 shards responded within budget' },
+    ],
+  },
+]
+
+const LIVE_SPIKES = [
+  { id: 'trace-live-1', title: 'pay · 504 LIVE', service: 'payments-gw', p99: '1840ms', status: 'error', over: true, windowIdx: 2, detail: 'LIVE SPIKE: Upstream Stripe timeout burst (p99 1.84s)' },
+  { id: 'trace-live-2', title: 'db · LOCK LIVE', service: 'billing-pg',  p99: '2120ms', status: 'error', over: true, windowIdx: 2, detail: 'LIVE SPIKE: Deadlock detected on ledger_entries' },
+  { id: 'trace-live-3', title: 'cdn · 502 LIVE', service: 'edge-pop',    p99: '790ms',  status: 'waiting', over: true, windowIdx: 2, detail: 'LIVE SPIKE: Origin reset on us-east edge POP' },
+]
+
+
+function createTracesPlugin() {
+  let traces = cloneJson(SEED_TRACES)
+  let liveIdx = 0
+  const subscribers = new Set()
+
+  const emitChange = (summary) => {
+    for (const fn of subscribers) fn(summary)
+  }
+
+  const parseTrace = (uri) => {
+    const { segments } = parseUri(uri)
+    // trace://prod -> cluster overview
+    // trace://prod/trace-9f2a -> trace spans
+    // trace://prod/trace-9f2a/span-db -> span detail
+    return {
+      cluster: segments[0] || 'prod',
+      traceId: segments[1] || null,
+      spanId: segments[2] || null,
+    }
+  }
+
+  return {
+    id: 'traces',
+    title: 'Traces',
+    scheme: 'trace',
+    badge: 'OBS',
+    rootUri: 'trace://prod',
+    seatPolicy: { strategy: 'ranked', freezeWhileFocused: true },
+
+    flower(uri, ctx) {
+      const { cluster, traceId, spanId } = parseTrace(uri)
+      const crumbs = [{ label: `trace:${cluster}`, uri: `trace://${cluster}` }]
+
+      if (!traceId) {
+        const pages = Math.max(1, Math.ceil(traces.length / LIMIT))
+        const page = Math.min(Math.max(ctx.page || 1, 1), pages)
+        const slice = traces.slice((page - 1) * LIMIT, page * LIMIT)
+        const ring = {}
+        slice.forEach((tr, idx) => {
+          ring[COMPASS[idx]] = {
+            id: tr.id,
+            uri: `trace://${cluster}/${tr.id}`,
+            label: tr.title,
+            sub: `${tr.service} · ${tr.p99}`,
+            sub2: WINDOWS[tr.windowIdx] || 'now',
+            over: tr.over,
+            status: tr.status,
+            detail: tr.detail,
+            meta: { traceId: tr.id },
+          }
+        })
+        const errs = traces.filter((t) => t.status === 'error').length
+        return {
+          centre: {
+            id: cluster,
+            uri: slice[0] ? `trace://${cluster}/${slice[0].id}` : uri,
+            label: `${cluster} cluster`,
+            sub: errs ? `${errs} firing` : 'healthy',
+            sub2: 'freeze-on-focus',
+            over: errs > 0,
+            status: errs > 0 ? 'error' : 'ready',
+            detail: 'Live trace triage · focus a seat and click "Live spike" to see freezeWhileFocused hold seats steady',
+          },
+          ring,
+          pagination: { page, pages, total: traces.length },
+          crumbs,
+        }
+      }
+
+      const tr = traces.find((t) => t.id === traceId) || traces[0]
+      crumbs.push({ label: tr.title, uri: `trace://${cluster}/${tr.id}` })
+
+      if (spanId) {
+        const sp = tr.spans.find((s) => s.id === spanId) || tr.spans[0]
+        crumbs.push({ label: sp.title, uri: `trace://${cluster}/${tr.id}/${sp.id}` })
+        const ring = {}
+        if (sp.portalUri) {
+          ring.e = {
+            id: 'portal-lsp',
+            uri: sp.portalUri,
+            label: 'Inspect Code',
+            sub: 'computeViews',
+            sub2: '↗ lsp://',
+            detail: `Jump from slow span directly to LSP symbol (${sp.portalUri})`,
+          }
+        }
+        if (tr.agentPortal) {
+          ring.ne = {
+            id: 'portal-agent',
+            uri: tr.agentPortal,
+            label: 'Triage Agent',
+            sub: 'investigate',
+            sub2: '↗ agent://',
+            detail: `Hand span context to ${tr.agentPortal}`,
+          }
+        }
+        ring.w = {
+          id: 'back-trace',
+          uri: `trace://${cluster}/${tr.id}`,
+          label: tr.title,
+          sub: 'parent trace',
+          detail: 'Back to trace span ring',
+        }
+        return {
+          centre: {
+            id: sp.id,
+            uri: sp.portalUri || uri,
+            label: sp.title,
+            sub: sp.sub,
+            sub2: tr.service,
+            over: sp.over,
+            status: sp.status,
+            detail: sp.detail,
+            isLeaf: !sp.portalUri,
+          },
+          ring,
+          crumbs,
+        }
+      }
+
+      const ring = {}
+      tr.spans.slice(0, 5).forEach((sp, idx) => {
+        ring[COMPASS[idx]] = {
+          id: sp.id,
+          uri: `trace://${cluster}/${tr.id}/${sp.id}`,
+          label: sp.title,
+          sub: sp.sub,
+          sub2: sp.portalUri ? '↗ lsp://' : 'span',
+          over: sp.over,
+          status: sp.status,
+          detail: sp.detail,
+        }
+      })
+      if (tr.agentPortal) {
+        ring.ne = {
+          id: 'triage-agent',
+          uri: tr.agentPortal,
+          label: 'Triage Agent',
+          sub: 'auto-diagnose',
+          sub2: '↗ agent://',
+          detail: `Portal into ${tr.agentPortal} to review live root-cause analysis`,
+        }
+      }
+
+      return {
+        centre: {
+          id: tr.id,
+          uri: tr.spans[0] ? `trace://${cluster}/${tr.id}/${tr.spans[0].id}` : uri,
+          label: tr.title,
+          sub: `${tr.service} · ${tr.p99}`,
+          sub2: 'seats frozen',
+          over: tr.over,
+          status: tr.status,
+          detail: tr.detail,
+          meta: { traceId: tr.id },
+        },
+        ring,
+        crumbs,
+      }
+    },
+
+    axes(uri) {
+      const { cluster, traceId, spanId } = parseTrace(uri)
+      const tIdx = Math.max(0, traces.findIndex((t) => t.id === traceId))
+      const tr = traces[tIdx] || traces[0]
+      const prevT = traces[(tIdx - 1 + traces.length) % traces.length]
+      const nextT = traces[(tIdx + 1) % traces.length]
+
+      const spIdx = spanId ? tr.spans.findIndex((s) => s.id === spanId) : 0
+      const upSpan = spIdx > 0 ? tr.spans[spIdx - 1] : null
+      const downSpan = spIdx < tr.spans.length - 1 ? tr.spans[spIdx + 1] : null
+
+      return {
+        anchor: this.flower(uri, { page: 1 }).centre,
+        x: {
+          name: 'Time',
+          short: 'TIM',
+          plusLabel: 'Later',
+          minusLabel: 'Earlier',
+          minus: prevT && prevT.id !== tr.id ? { label: prevT.title, sub: WINDOWS[prevT.windowIdx], uri: `trace://${cluster}/${prevT.id}`, over: prevT.over } : null,
+          plus: nextT && nextT.id !== tr.id ? { label: nextT.title, sub: WINDOWS[nextT.windowIdx], uri: `trace://${cluster}/${nextT.id}`, over: nextT.over } : null,
+        },
+        y: {
+          name: 'Service Hop',
+          short: 'HOP',
+          plusLabel: 'Upstream',
+          minusLabel: 'Downstream',
+          plus: traceId && upSpan ? { label: upSpan.title, sub: upSpan.sub, uri: `trace://${cluster}/${tr.id}/${upSpan.id}` } : null,
+          minus: traceId && downSpan ? { label: downSpan.title, sub: downSpan.sub, uri: `trace://${cluster}/${tr.id}/${downSpan.id}`, over: downSpan.over } : null,
+        },
+        z: {
+          name: 'Depth',
+          short: 'DEP',
+          plusLabel: 'Zoom In',
+          minusLabel: 'Zoom Out',
+          minus: spanId
+            ? { label: tr.title, sub: 'trace', uri: `trace://${cluster}/${tr.id}` }
+            : (traceId ? { label: `${cluster} cluster`, sub: 'all traces', uri: `trace://${cluster}` } : null),
+          plus: spanId
+            ? (tr.spans[spIdx]?.portalUri
+              ? { label: 'LSP Source', sub: '↗ lsp://', uri: tr.spans[spIdx].portalUri, portalScheme: 'lsp' }
+              : { label: 'Actions', sub: 'verb ring', openAct: true })
+            : (traceId
+              ? { label: tr.spans[0].title, sub: tr.spans[0].sub, uri: `trace://${cluster}/${tr.id}/${tr.spans[0].id}` }
+              : { label: tr.title, sub: tr.p99, uri: `trace://${cluster}/${tr.id}`, over: tr.over }),
+        },
+      }
+    },
+
+    verbs(_targets, _uri, ctx) {
+      return [
+        { seat: 'e',  id: 'ack',      label: 'Ack Alert', sub: 'silence',   tone: 'primary' },
+        { seat: 'se', id: 'escalate', label: 'Escalate',  sub: '→ agent',   tone: 'normal' },
+        { seat: 'sw', id: 'mute',     label: 'Mute 15m',  sub: 'suppress',  tone: 'danger' },
+        { seat: 'w',  id: 'undo',     label: 'Undo',      sub: 'restore',   tone: 'normal', disabled: !ctx.canUndo },
+        { seat: 'nw', id: 'inspect',  label: 'Inspect',   sub: 'span tags', tone: 'normal' },
+        { seat: 'ne', id: 'copy',     label: 'Copy URI',  sub: 'trace://',  tone: 'normal' },
+      ]
+    },
+
+    execute(verbId, targets, uri) {
+      const { cluster, traceId } = parseTrace(uri)
+      const targetId = traceId || targets[0]?.meta?.traceId || targets[0]?.id
+      const tr = traces.find((t) => t.id === targetId)
+      const snapshot = cloneJson(traces)
+
+      if (verbId === 'ack' && tr) {
+        tr.status = 'ready'
+        tr.over = false
+        return {
+          message: `Acknowledged alert on ${tr.title}`,
+          undoLabel: `Ack ${tr.title}`,
+          undo: () => { traces = snapshot },
+        }
+      }
+      if (verbId === 'escalate') {
+        return {
+          message: `Escalated ${tr?.title || 'incident'} → Triage Agent`,
+          navigateTo: 'agent://fleet/t-triage',
+        }
+      }
+      if (verbId === 'mute' && tr) {
+        traces = traces.filter((t) => t.id !== tr.id)
+        return {
+          message: `Muted ${tr.title} for 15m`,
+          navigateTo: `trace://${cluster}`,
+          undoLabel: `Mute ${tr.title}`,
+          undo: () => { traces = snapshot },
+        }
+      }
+      return { message: `Trace ${verbId}` }
+    },
+
+    simulateLiveEvent() {
+      const next = cloneJson(LIVE_SPIKES[liveIdx % LIVE_SPIKES.length])
+      liveIdx += 1
+      next.id = `${next.id}-${liveIdx}`
+      next.spans = [
+        { id: 'span-burst', title: next.service, sub: next.p99, status: 'error', over: true, detail: next.detail },
+      ]
+      traces = [next, ...traces]
+      const summary = `New spike: ${next.title} (${next.p99})`
+      emitChange(summary)
+      return summary
+    },
+
+    subscribe(onChange) {
+      subscribers.add(onChange)
+      return () => subscribers.delete(onChange)
+    },
+
+    census() {
+      return [
+        { collection: 'traces/active', count: traces.length, limit: LIMIT, over: traces.length > LIMIT },
+      ]
+    },
+
+    reset() {
+      traces = cloneJson(SEED_TRACES)
+      liveIdx = 0
+    },
+  }
+}
+
+// Honeycomb Reference Plugin 5: Multi-Agent Orchestration (agent://)
+// ≤6 concurrent agent threads with peripheral status halos (active / waiting / error / idle),
+// 3D axes (X=Threads, Y=Turns, Z=Supervision Depth), and batch multi-select Approve/Pause/Cancel.
+
+const SEED_THREADS = [
+  {
+    id: 't-triage',
+    title: 'Incident triage',
+    model: 'sonnet',
+    status: 'waiting',
+    sub: 'needs approval',
+    detail: 'Waiting for approval to scale billing-pg connection pool from 64 → 96',
+    portalUri: 'trace://prod/trace-9f2a',
+    turns: [
+      { id: 'turn-3', title: 'Turn 3 · Patch', sub: 'waiting', status: 'waiting', detail: 'Proposed Helm pool increase + canary alert rule' },
+      { id: 'turn-2', title: 'Turn 2 · Query', sub: 'done',    status: 'ready',   detail: 'Correlated 503 burst with invoices_pkey lock wait' },
+      { id: 'turn-1', title: 'Turn 1 · Scan',  sub: 'done',    status: 'ready',   detail: 'Pulled last 15m traces from prod cluster' },
+    ],
+  },
+  {
+    id: 't-sdk',
+    title: 'Plugin SDK tests',
+    model: 'opus',
+    status: 'active',
+    sub: 'running · 4/5',
+    detail: 'Writing unit + CDP integration tests for HoneycombEngine & 5 plugins',
+    portalUri: 'jj://honeycomb/kqz1',
+    turns: [
+      { id: 'turn-2', title: 'Turn 2 · CDP',  sub: 'active', status: 'active', detail: 'Verifying 3D cube face labels across viewports' },
+      { id: 'turn-1', title: 'Turn 1 · Core', sub: 'done',   status: 'ready',  detail: 'Verified project/lift/rotate parity with nix/default.nix' },
+    ],
+  },
+  {
+    id: 't-nix',
+    title: 'Flake lock sync',
+    model: 'haiku',
+    status: 'error',
+    over: true,
+    sub: 'hash mismatch',
+    detail: 'Failed verifying sha256 on nixpkgs overlay — ready to retry',
+    turns: [
+      { id: 'turn-1', title: 'Turn 1 · Fetch', sub: 'error', status: 'error', over: true, detail: 'Expected sha256-9kL... got sha256-3xM...' },
+    ],
+  },
+  {
+    id: 't-docs',
+    title: 'SDK README',
+    model: 'sonnet',
+    status: 'waiting',
+    sub: 'needs approval',
+    detail: 'Drafted sdk/README.md with http-nu plugin contract & portal examples',
+    turns: [
+      { id: 'turn-1', title: 'Turn 1 · Draft', sub: 'waiting', status: 'waiting', detail: 'Ready to write sdk/README.md' },
+    ],
+  },
+  {
+    id: 't-census',
+    title: 'Rule-of-6 audit',
+    model: 'haiku',
+    status: 'ready',
+    sub: 'clean 6/6 ✓',
+    detail: 'Verified every directory in honeycomb satisfies census limit ≤ 6',
+    turns: [
+      { id: 'turn-1', title: 'Turn 1 · Check', sub: 'done', status: 'ready', detail: 'root=6/6, sdk=6/6, sdk/plugins=5/6' },
+    ],
+  },
+]
+
+
+function createAgentsPlugin() {
+  let threads = cloneJson(SEED_THREADS)
+
+  const parseAgent = (uri) => {
+    const { segments } = parseUri(uri)
+    // agent://fleet -> fleet hub
+    // agent://fleet/t-triage -> thread turns
+    // agent://fleet/t-triage/turn-3 -> turn detail
+    return {
+      fleet: segments[0] || 'fleet',
+      threadId: segments[1] || null,
+      turnId: segments[2] || null,
+    }
+  }
+
+  return {
+    id: 'agents',
+    title: 'Agents',
+    scheme: 'agent',
+    badge: 'AGT',
+    rootUri: 'agent://fleet',
+    seatPolicy: { strategy: 'pinned' },
+
+    flower(uri) {
+      const { fleet, threadId, turnId } = parseAgent(uri)
+      const crumbs = [{ label: `agent:${fleet}`, uri: `agent://${fleet}` }]
+
+      if (!threadId) {
+        const waiting = threads.filter((t) => t.status === 'waiting').length
+        const active = threads.filter((t) => t.status === 'active').length
+        const errors = threads.filter((t) => t.status === 'error').length
+        const ring = {}
+        threads.slice(0, LIMIT).forEach((th, idx) => {
+          ring[COMPASS[idx]] = {
+            id: th.id,
+            uri: `agent://${fleet}/${th.id}`,
+            label: th.title,
+            sub: th.sub,
+            sub2: th.model,
+            over: !!th.over || th.status === 'error',
+            status: th.status,
+            detail: th.detail,
+            meta: { threadId: th.id },
+          }
+        })
+        return {
+          centre: {
+            id: fleet,
+            uri: threads[0] ? `agent://${fleet}/${threads[0].id}` : uri,
+            label: 'Agent Fleet',
+            sub: `${active} run · ${waiting} wait`,
+            sub2: errors ? `${errors} error` : `${threads.length}/6 threads`,
+            over: errors > 0,
+            status: errors > 0 ? 'error' : (waiting > 0 ? 'waiting' : 'active'),
+            detail: 'Press v to multi-select waiting threads, then Space → Approve in one batch!',
+          },
+          ring,
+          crumbs,
+        }
+      }
+
+      const th = threads.find((t) => t.id === threadId) || threads[0]
+      crumbs.push({ label: th.title, uri: `agent://${fleet}/${th.id}` })
+
+      if (turnId) {
+        const turn = th.turns.find((x) => x.id === turnId) || th.turns[0]
+        crumbs.push({ label: turn.title, uri: `agent://${fleet}/${th.id}/${turn.id}` })
+        const ring = {}
+        if (th.portalUri) {
+          ring.e = {
+            id: 'portal-ctx',
+            uri: th.portalUri,
+            label: 'Open Context',
+            sub: th.portalUri.split('://')[0] + '://',
+            detail: `Portal into linked context ${th.portalUri}`,
+          }
+        }
+        ring.w = {
+          id: 'back-thread',
+          uri: `agent://${fleet}/${th.id}`,
+          label: th.title,
+          sub: 'all turns',
+          detail: `Back to ${th.title}`,
+        }
+        return {
+          centre: {
+            id: turn.id,
+            uri,
+            label: turn.title,
+            sub: turn.sub,
+            sub2: th.model,
+            over: turn.over,
+            status: turn.status,
+            detail: turn.detail,
+            isLeaf: true,
+            meta: { threadId: th.id },
+          },
+          ring,
+          crumbs,
+        }
+      }
+
+      const ring = {}
+      th.turns.slice(0, 5).forEach((turn, idx) => {
+        ring[COMPASS[idx]] = {
+          id: turn.id,
+          uri: `agent://${fleet}/${th.id}/${turn.id}`,
+          label: turn.title,
+          sub: turn.sub,
+          over: turn.over,
+          status: turn.status,
+          detail: turn.detail,
+          meta: { threadId: th.id },
+        }
+      })
+      if (th.portalUri) {
+        const pScheme = th.portalUri.split('://')[0]
+        ring.ne = {
+          id: 'thread-portal',
+          uri: th.portalUri,
+          label: pScheme === 'trace' ? 'Prod Trace' : 'JJ Stack',
+          sub: `↗ ${pScheme}://`,
+          detail: `Jump from agent thread to ${th.portalUri}`,
+        }
+      }
+
+      return {
+        centre: {
+          id: th.id,
+          uri: th.turns[0] ? `agent://${fleet}/${th.id}/${th.turns[0].id}` : uri,
+          label: th.title,
+          sub: th.sub,
+          sub2: th.model,
+          over: th.over || th.status === 'error',
+          status: th.status,
+          detail: th.detail,
+          meta: { threadId: th.id },
+        },
+        ring,
+        crumbs,
+      }
+    },
+
+    axes(uri) {
+      const { fleet, threadId, turnId } = parseAgent(uri)
+      const tIdx = Math.max(0, threads.findIndex((t) => t.id === threadId))
+      const th = threads[tIdx] || threads[0]
+      const prevTh = threads[(tIdx - 1 + threads.length) % threads.length]
+      const nextTh = threads[(tIdx + 1) % threads.length]
+      const curTurnIdx = turnId ? th.turns.findIndex((x) => x.id === turnId) : 0
+      const newerTurn = curTurnIdx > 0 ? th.turns[curTurnIdx - 1] : null
+      const olderTurn = curTurnIdx < th.turns.length - 1 ? th.turns[curTurnIdx + 1] : null
+
+      return {
+        anchor: this.flower(uri).centre,
+        x: {
+          name: 'Threads',
+          short: 'THR',
+          plusLabel: 'Next',
+          minusLabel: 'Prev',
+          minus: prevTh.id !== th.id ? { label: prevTh.title, sub: prevTh.sub, uri: `agent://${fleet}/${prevTh.id}`, over: prevTh.over } : null,
+          plus: nextTh.id !== th.id ? { label: nextTh.title, sub: nextTh.sub, uri: `agent://${fleet}/${nextTh.id}`, over: nextTh.over } : null,
+        },
+        y: {
+          name: 'Turns',
+          short: 'TRN',
+          plusLabel: 'Newer',
+          minusLabel: 'Older',
+          plus: threadId && newerTurn ? { label: newerTurn.title, sub: newerTurn.sub, uri: `agent://${fleet}/${th.id}/${newerTurn.id}` } : null,
+          minus: threadId && olderTurn ? { label: olderTurn.title, sub: olderTurn.sub, uri: `agent://${fleet}/${th.id}/${olderTurn.id}` } : null,
+        },
+        z: {
+          name: 'Supervision',
+          short: 'SUP',
+          plusLabel: 'Drill In',
+          minusLabel: 'Fleet',
+          minus: turnId
+            ? { label: th.title, sub: 'thread', uri: `agent://${fleet}/${th.id}` }
+            : (threadId ? { label: 'Agent Fleet', sub: 'all threads', uri: `agent://${fleet}` } : null),
+          plus: turnId
+            ? (th.portalUri
+              ? { label: 'Linked Work', sub: `↗ ${th.portalUri.split('://')[0]}://`, uri: th.portalUri }
+              : { label: 'Actions', sub: 'verb ring', openAct: true })
+            : (threadId
+              ? { label: th.turns[0].title, sub: th.turns[0].sub, uri: `agent://${fleet}/${th.id}/${th.turns[0].id}` }
+              : { label: th.title, sub: th.sub, uri: `agent://${fleet}/${th.id}`, over: th.over }),
+        },
+      }
+    },
+
+    verbs(_targets, _uri, ctx) {
+      return [
+        { seat: 'e',  id: 'approve', label: 'Approve', sub: 'grant tool', tone: 'primary' },
+        { seat: 'se', id: 'pause',   label: 'Pause',   sub: 'hold turn',  tone: 'normal' },
+        { seat: 'sw', id: 'cancel',  label: 'Cancel',  sub: 'stop agent', tone: 'danger' },
+        { seat: 'w',  id: 'undo',    label: 'Undo',    sub: 'revert',     tone: 'normal', disabled: !ctx.canUndo },
+        { seat: 'nw', id: 'inspect', label: 'Inspect', sub: 'trace log',  tone: 'normal' },
+        { seat: 'ne', id: 'retry',   label: 'Retry',   sub: 're-run',     tone: 'normal' },
+      ]
+    },
+
+    execute(verbId, targets, uri) {
+      const { threadId } = parseAgent(uri)
+      const ids = new Set(targets.map((t) => t.meta?.threadId || t.id).filter(Boolean))
+      if (threadId) ids.add(threadId)
+      const matched = threads.filter((t) => ids.has(t.id))
+      if (!matched.length) return { message: `Focus or multi-select (v) threads to ${verbId}` }
+
+      const snapshot = cloneJson(threads)
+      if (verbId === 'approve') {
+        for (const t of matched) {
+          t.status = 'active'
+          t.over = false
+          t.sub = 'approved · running'
+        }
+        return {
+          message: `Approved ${matched.length} agent thread${matched.length === 1 ? '' : 's'}`,
+          undoLabel: `Approve ${matched.length} threads`,
+          undo: () => { threads = snapshot },
+        }
+      }
+      if (verbId === 'pause') {
+        for (const t of matched) {
+          t.status = 'idle'
+          t.sub = 'paused'
+        }
+        return {
+          message: `Paused ${matched.length} thread${matched.length === 1 ? '' : 's'}`,
+          undoLabel: `Pause ${matched.length}`,
+          undo: () => { threads = snapshot },
+        }
+      }
+      if (verbId === 'retry') {
+        for (const t of matched) {
+          t.status = 'active'
+          t.over = false
+          t.sub = 'retrying…'
+        }
+        return {
+          message: `Retrying ${matched.length} thread${matched.length === 1 ? '' : 's'}`,
+          undoLabel: `Retry ${matched.length}`,
+          undo: () => { threads = snapshot },
+        }
+      }
+      if (verbId === 'cancel') {
+        for (const t of matched) {
+          t.status = 'idle'
+          t.over = false
+          t.sub = 'cancelled'
+        }
+        return {
+          message: `Cancelled ${matched.length} thread${matched.length === 1 ? '' : 's'}`,
+          undoLabel: `Cancel ${matched.length}`,
+          undo: () => { threads = snapshot },
+        }
+      }
+      return { message: `Agent ${verbId}` }
+    },
+
+    census() {
+      return [
+        { collection: 'agents/fleet', count: threads.length, limit: LIMIT, over: threads.length > LIMIT },
+      ]
+    },
+
+    reset() {
+      threads = cloneJson(SEED_THREADS)
+    },
+  }
+}
+
+// Honeycomb Domain-Agnostic Rocket Web Component Shell
+// Built on datastar-rocket.js v1.0.5 — renders any HoneycombPlugin registered in HoneycombEngine
+// across 2D Hex Flower and 3D Cube Faces Overlay views.
+
+const NAV_STYLES = `
+  @layer base, theme;
+
+  :host {
+    display: block;
+    container-type: inline-size;
+    --_surface: var(--hc-surface, #1d1915);
+    --_surface-2: var(--hc-surface-2, #27211b);
+    --_ink: var(--hc-ink, #f1e9dc);
+    --_muted: var(--hc-muted, #a69987);
+    --_border: var(--hc-border, #3d3329);
+    --_honey: var(--hc-honey, #ebb33c);
+    --_honey-soft: var(--hc-honey-soft, #4f3b16);
+    --_over: var(--hc-over, #ff7a59);
+    --_ok: var(--hc-ok, #54c082);
+    --_axis-x: var(--hc-axis-x, #f09a43);
+    --_axis-y: var(--hc-axis-y, #49c5b6);
+    --_axis-z: var(--hc-axis-z, #8c9bff);
+    --_radius: var(--hc-radius, 10px);
+    --_mono: var(--hc-mono, ui-monospace, monospace);
+    color: var(--_ink);
+  }
+
+  * { box-sizing: border-box; }
+  button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  button:focus-visible {
+    outline: 2px solid var(--_honey);
+    outline-offset: 2px;
+  }
+
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Domain Plugin Switcher Bar */
+  .plugin-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--_radius);
+    background: var(--_surface);
+    border: 1px solid var(--_border);
+  }
+  .plugin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .plugin-tab {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 7px;
+    color: var(--_muted);
+    background: transparent;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .plugin-tab:hover {
+    color: var(--_ink);
+    background: var(--_surface-2);
+  }
+  .plugin-tab[aria-selected="true"] {
+    background: var(--_honey-soft);
+    color: var(--_ink);
+    border-color: color-mix(in srgb, var(--_honey) 48%, transparent);
+  }
+  .plugin-tab .pk {
+    font: 700 10px/1 var(--_mono);
+    color: var(--_muted);
+    opacity: 0.85;
+  }
+  .plugin-tab .over-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--_over);
+    display: inline-block;
+  }
+  .census-pill {
+    font: 600 11px/1 var(--_mono);
+    padding: 4px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--_border);
+    background: var(--_surface-2);
+    color: var(--_ok);
+    white-space: nowrap;
+  }
+  .census-pill.is-over {
+    color: var(--_over);
+    border-color: color-mix(in srgb, var(--_over) 50%, var(--_border));
+  }
+
+  /* Header / Controls */
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: var(--_radius);
+    background: var(--_surface);
+    border: 1px solid var(--_border);
+  }
+  .mode-chip {
+    font: 700 11px/1 var(--_mono);
+    letter-spacing: 0.07em;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: var(--_ink);
+    color: var(--_surface);
+  }
+  :host(:state(select)) .mode-chip {
+    background: var(--_honey);
+    color: #14110f;
+  }
+  :host(:state(act)) .mode-chip {
+    background: var(--_over);
+    color: #14110f;
+  }
+
+  .seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--_surface-2);
+    border: 1px solid var(--_border);
+    gap: 2px;
+  }
+  .seg button {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--_muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--_honey-soft);
+    color: var(--_ink);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--_honey) 45%, transparent);
+  }
+  .seg kbd {
+    font: 600 10px/1 var(--_mono);
+    padding: 2px 4px;
+    border-radius: 4px;
+    border: 1px solid var(--_border);
+    color: var(--_muted);
+  }
+
+  .policy-toggle {
+    margin-left: auto;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--_muted);
+  }
+  .mini-btn {
+    font: 600 11px/1 var(--_mono);
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--_border);
+    background: var(--_surface-2);
+    color: var(--_ink);
+  }
+  .mini-btn:hover { border-color: var(--_honey); }
+  .mini-btn.is-pulse {
+    border-color: var(--_over);
+    color: var(--_over);
+    background: color-mix(in srgb, var(--_over) 14%, var(--_surface-2));
+    animation: hcPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes hcPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.62; }
+  }
+
+  /* Breadcrumb + Policy Banner */
+  .subbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+    font-size: 12px;
+  }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .crumb {
+    padding: 2px 6px;
+    border-radius: 5px;
+    color: var(--_muted);
+  }
+  .crumb:hover { background: var(--_surface-2); color: var(--_ink); }
+  .crumb-cur { font-weight: 600; color: var(--_ink); padding: 2px 4px; }
+  .sep { color: var(--_muted); opacity: 0.6; }
+  .sep-portal { color: var(--_axis-z); font-weight: 700; }
+  .uri-pill {
+    font-family: var(--_mono);
+    font-size: 11px;
+    color: var(--_muted);
+  }
+
+  /* Main Split Grid (container-query responsive) */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @container (min-width: 620px) {
+    .grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 0.9fr);
+      align-items: stretch;
+    }
+  }
+
+  /* Stage Panel */
+  .stage-card {
+    position: relative;
+    border-radius: var(--_radius);
+    background: var(--_surface);
+    border: 1px solid var(--_border);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .stage-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--_muted);
+    font-family: var(--_mono);
+  }
+  .axis-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .axis-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .svg-box {
+    width: 100%;
+    height: 360px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  :host(:state(cube)) .svg-box { cursor: grab; }
+  :host(:state(cube)) .svg-box:active { cursor: grabbing; }
+  svg.map {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* 2D Hex Cells */
+  .hex-ghost polygon {
+    fill: none;
+    stroke: var(--_border);
+    stroke-width: 0.02;
+    opacity: 0.25;
+  }
+  .hex-cell {
+    cursor: pointer;
+    transition: opacity 150ms ease;
+  }
+  .hex-cell polygon {
+    fill: var(--_surface-2);
+    stroke: var(--_border);
+    stroke-width: 0.04;
+    transition: fill 150ms ease, stroke 150ms ease, stroke-width 150ms ease;
+  }
+  .hex-cell.is-centre polygon {
+    fill: var(--_honey-soft);
+    stroke: var(--_honey);
+    stroke-width: 0.06;
+  }
+  .hex-cell.is-empty { cursor: default; }
+  .hex-cell.is-empty polygon {
+    fill: none;
+    stroke-dasharray: 0.08 0.08;
+    opacity: 0.4;
+  }
+  .hex-cell.is-dim { opacity: 0.45; }
+  .hex-cell.is-over polygon,
+  .hex-cell.st-error polygon {
+    stroke: var(--_over);
+    stroke-width: 0.07;
+  }
+  .hex-cell.st-waiting polygon {
+    stroke: var(--_honey);
+    stroke-width: 0.065;
+    stroke-dasharray: 0.14 0.06;
+  }
+  .hex-cell.st-active polygon,
+  .hex-cell.st-ready polygon {
+    stroke: color-mix(in srgb, var(--_ok) 70%, var(--_border));
+    stroke-width: 0.055;
+  }
+  .hex-cell.is-portal polygon {
+    stroke: var(--_axis-z);
+    stroke-width: 0.065;
+  }
+  .hex-cell.is-focused polygon,
+  .hex-cell:not(.is-empty):hover polygon {
+    stroke: var(--_honey);
+    stroke-width: 0.095;
+    stroke-dasharray: none;
+  }
+  .hex-cell.is-selected polygon {
+    fill: color-mix(in srgb, var(--_honey) 26%, var(--_surface-2));
+    stroke: var(--_honey);
+    stroke-width: 0.1;
+    stroke-dasharray: none;
+  }
+  .hex-cell.is-danger polygon {
+    fill: color-mix(in srgb, var(--_over) 18%, var(--_surface-2));
+    stroke: var(--_over);
+  }
+  .hex-cell.is-primary polygon {
+    fill: color-mix(in srgb, var(--_ok) 18%, var(--_surface-2));
+    stroke: var(--_ok);
+  }
+  .cell-label {
+    fill: var(--_ink);
+    font-size: 0.205px;
+    font-weight: 650;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .cell-sub {
+    fill: var(--_muted);
+    font-size: 0.15px;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .cell-key {
+    fill: var(--_muted);
+    font-family: var(--_mono);
+    font-size: 0.15px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .hex-cell.is-focused .cell-key,
+  .hex-cell.is-selected .cell-key {
+    fill: var(--_honey);
+  }
+  .cell-flag {
+    fill: var(--_over);
+    font-family: var(--_mono);
+    font-size: 0.135px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .cell-portal {
+    fill: var(--_axis-z);
+    font-family: var(--_mono);
+    font-size: 0.135px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  /* 3D Cube Overlay on Centre Hexagon + 6 Face Labels & Arrows */
+  .hero-cube { cursor: pointer; }
+  .hero-face {
+    stroke: none;
+    transition: opacity 140ms ease;
+  }
+  .hero-edge-back {
+    fill: none;
+    stroke: var(--_muted);
+    stroke-width: 0.032;
+    stroke-dasharray: 0.07 0.065;
+    stroke-linecap: round;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .hero-edge-front {
+    fill: none;
+    stroke: var(--_honey);
+    stroke-width: 0.055;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .hero-outline {
+    fill: none;
+    stroke: var(--_honey);
+    stroke-width: 0.065;
+    stroke-linejoin: round;
+    transition: stroke-width 140ms ease;
+  }
+  .hero-cube:hover .hero-outline { stroke-width: 0.09; }
+  .hero-vertex { fill: var(--_honey); pointer-events: none; }
+
+  .face-group { cursor: pointer; }
+  .face-group.is-empty { cursor: default; opacity: 0.42; }
+
+  .face-arrow-line {
+    fill: none;
+    stroke-width: 0.048;
+    stroke-linecap: round;
+    transition: stroke-width 120ms ease;
+  }
+  .face-arrow-line.is-back {
+    stroke-dasharray: 0.085 0.065;
+    stroke-width: 0.04;
+    opacity: 0.82;
+  }
+  .face-group:not(.is-empty):hover .face-arrow-line { stroke-width: 0.07; }
+  .face-arrow-head { pointer-events: none; }
+
+  .face-badge-front {
+    fill: color-mix(in srgb, var(--_surface) 84%, transparent);
+    stroke: none;
+    pointer-events: none;
+  }
+  .face-badge-back {
+    fill: var(--_surface);
+    stroke-width: 0.028;
+    stroke-dasharray: 0.06 0.05;
+    pointer-events: none;
+  }
+  .face-name {
+    font-family: var(--_mono);
+    font-size: 0.145px;
+    font-weight: 800;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .face-side {
+    fill: var(--_muted);
+    font-family: var(--_mono);
+    font-size: 0.105px;
+    font-weight: 600;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .neighbor-hex polygon {
+    fill: var(--_surface-2);
+    stroke: var(--_border);
+    stroke-width: 0.042;
+    transition: fill 140ms ease, stroke 140ms ease, stroke-width 140ms ease;
+  }
+  .face-group.is-empty .neighbor-hex polygon {
+    fill: none;
+    stroke-dasharray: 0.075 0.075;
+    opacity: 0.65;
+  }
+  .face-group.is-over .neighbor-hex polygon {
+    stroke: var(--_over);
+    stroke-width: 0.065;
+  }
+  .face-group:not(.is-empty):hover .neighbor-hex polygon {
+    fill: color-mix(in srgb, var(--_honey) 16%, var(--_surface-2));
+    stroke-width: 0.08;
+  }
+  .nb-key {
+    font-family: var(--_mono);
+    font-size: 0.13px;
+    font-weight: 750;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .nb-title {
+    fill: var(--_ink);
+    font-size: 0.17px;
+    font-weight: 650;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .nb-sub {
+    fill: var(--_muted);
+    font-family: var(--_mono);
+    font-size: 0.12px;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  /* Inspector & Live Keyboard Side Panel */
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .panel {
+    border-radius: var(--_radius);
+    background: var(--_surface);
+    border: 1px solid var(--_border);
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .panel-title {
+    font: 700 11px/1 var(--_mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--_muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+  }
+  .inspect-name {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--_ink);
+  }
+  .inspect-detail {
+    font-size: 12px;
+    color: var(--_muted);
+    line-height: 1.4;
+  }
+  .quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .qa {
+    font: 600 11px/1 var(--_mono);
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--_surface-2);
+    border: 1px solid var(--_border);
+    color: var(--_ink);
+  }
+  .qa:hover { border-color: var(--_honey); }
+  .qa.primary {
+    background: var(--_honey-soft);
+    border-color: var(--_honey);
+  }
+  .qa.accent {
+    border-color: var(--_over);
+    color: var(--_over);
+  }
+
+  /* Staggered Physical Keycap Deck */
+  .kbd-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-family: var(--_mono);
+  }
+  .kbd-row { display: flex; gap: 5px; }
+  .kbd-row.r1 { padding-left: 16px; }
+  .kbd-row.r2 { padding-left: 0; }
+  .kbd-row.r3 { padding-left: 28px; }
+
+  .keycap {
+    flex: 1;
+    min-width: 48px;
+    padding: 5px 4px;
+    border-radius: 7px;
+    background: var(--_surface-2);
+    border: 1px solid var(--_border);
+    border-bottom-width: 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: transform 90ms ease, border-color 120ms ease, background-color 120ms ease;
+  }
+  .keycap:hover { border-color: var(--_honey); }
+  .keycap.is-hit {
+    transform: translateY(1px);
+    background: var(--_honey-soft);
+    border-color: var(--_honey);
+  }
+  .keycap.is-dim { opacity: 0.42; }
+  .keycap .k { font-size: 12px; font-weight: 750; color: var(--_ink); }
+  .keycap .r {
+    font-size: 9.5px;
+    color: var(--_muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .keycap.ax-x { border-top: 2px solid var(--_axis-x); }
+  .keycap.ax-y { border-top: 2px solid var(--_axis-y); }
+  .keycap.ax-z { border-top: 2px solid var(--_axis-z); }
+
+  .mod-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+`
+
+let registered = false
+
+function registerHoneycombRocket(options = {}) {
+  if (registered) return
+  registered = true
+
+  rocket('honeycomb-toast', {
+    mode: 'open',
+    props: ({ string }) => ({
+      message: string.default('Ready · h l y u n m navigate, Tab for 3D Cube, 1–5 switch plugins'),
+      serverCount: string.default('0'),
+    }),
+    setup({ internals }) {
+      internals.role = 'status'
+      internals.ariaLive = 'polite'
+    },
+    render: ({ html, props: { message, serverCount } }) => html`
+      <style>
+        :host { display: block; }
+        .bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          padding: 7px 12px;
+          border-radius: var(--hc-radius, 10px);
+          background: var(--hc-surface-2, #27211b);
+          border: 1px solid var(--hc-border, #3d3329);
+          font-size: 12px;
+          color: var(--hc-muted, #a69987);
+        }
+        .msg {
+          color: var(--hc-ink, #f1e9dc);
+          font-family: var(--hc-mono, monospace);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pill {
+          flex: none;
+          font-family: var(--hc-mono, monospace);
+          font-size: 11px;
+          padding: 2px 7px;
+          border-radius: 999px;
+          border: 1px solid var(--hc-border, #3d3329);
+          color: var(--hc-muted, #a69987);
+        }
+      </style>
+      <div class="bar" part="bar">
+        <span class="msg">${message}</span>
+        <span class="pill" data-show="${Number(serverCount) > 0 ? 'true' : 'false'}">http-nu SSE · ${serverCount}</span>
+      </div>
+    `,
+  })
+
+  rocket('honeycomb-nav', {
+    mode: 'open',
+    delegatesFocus: true,
+    props: ({ oneOf, json, bool, string }) => ({
+      topology: oneOf('hex', 'cube').default('hex'),
+      stepPolicy: oneOf('focus', 'instant').default('focus'),
+      initialUri: string.default('area://root'),
+      liveServer: bool,
+      dataset: json.default(() => null),
+    }),
+    manifest: {
+      events: [
+        { name: 'honeycomb-action', kind: 'custom-event', bubbles: true, composed: true, description: 'Emitted when the user navigates, crosses a portal, or executes a verb.' },
+      ],
+    },
+    setup({ $$, $, props, host, internals, action, cleanup, render }) {
+      const plugins = typeof options.createPlugins === 'function'
+        ? options.createPlugins(props.dataset)
+        : [
+            createAreasPlugin(props.dataset || undefined),
+            createJjPlugin(),
+            createLspPlugin(),
+            createTracesPlugin(),
+            createAgentsPlugin(),
+          ]
+
+      let hitKey = ''
+      let hitTimer = 0
+      let drag = null
+
+      const pushServerEvent = (ev) => {
+        host.dispatchEvent(new CustomEvent('honeycomb-action', { bubbles: true, composed: true, detail: ev }))
+        if (!props.liveServer) return
+        fetch('/api/event', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ev),
+        }).catch(() => {})
+      }
+
+      const engine = createHoneycombEngine({
+        plugins,
+        initialUri: props.initialUri || plugins[0]?.rootUri || 'area://root',
+        topology: props.topology,
+        stepPolicy: props.stepPolicy,
+        onEvent: pushServerEvent,
+      })
+
+      // Expose engine instance on host element for programmatic plugin registration & inspection
+      host.engine = engine
+
+      const syncAndPaint = (f) => {
+        const cur = f || engine.frame()
+        $$.topology = cur.topology
+        $$.mode = cur.mode
+        $$.plugin = cur.plugin.scheme
+        $$.uri = cur.uri
+        $$.status = cur.status
+        $$.pendingUpdates = cur.pendingUpdates
+
+        if (cur.topology === 'cube') internals.states.add('cube')
+        else internals.states.delete('cube')
+        if (cur.mode === 'SELECT') internals.states.add('select')
+        else internals.states.delete('select')
+        if (cur.mode === 'ACT') internals.states.add('act')
+        else internals.states.delete('act')
+
+        $.toast = cur.status
+        render({}, { frame: cur, hitKey })
+      }
+
+      const flashKey = (k) => {
+        hitKey = String(k || '').toLowerCase()
+        clearTimeout(hitTimer)
+        hitTimer = window.setTimeout(() => {
+          hitKey = ''
+          syncAndPaint(engine.frame())
+        }, 210)
+      }
+
+      const unsub = engine.subscribe((f) => syncAndPaint(f))
+
+      action('dir', (_, d) => { flashKey(DIR_KEY[d]); engine.dir(d) })
+      action('inward', () => { flashKey('i'); engine.inward() })
+      action('outward', () => { flashKey('o'); engine.outward(false) })
+      action('page', (_, d) => { flashKey(Number(d) > 0 ? 'j' : 'k'); engine.stack(Number(d)) })
+      action('topology', (_, t) => { flashKey('tab'); engine.setTopology(t || undefined) })
+      action('rotate', (_, d) => { flashKey(Number(d) > 0 ? '.' : ','); engine.rotate(Number(d)) })
+      action('toggleSelect', () => { flashKey('v'); engine.toggleSelect() })
+      action('toggleAct', () => { flashKey(' '); engine.toggleAct() })
+      action('policy', (_, p) => { engine.setStepPolicy(p) })
+      action('crumb', (_, idx) => { engine.jumpCrumb(Number(idx)) })
+      action('plugin', (_, scheme) => { engine.switchPlugin(scheme) })
+      action('simulateLive', () => { engine.simulateLiveEvent() })
+      action('flushPending', () => { flashKey('r'); engine.flushPending() })
+      action('resetTilt', () => { engine.resetTilt() })
+      action('resetDemo', () => { engine.reset() })
+      action('dragStart', (_, evt) => {
+        const f = engine.frame()
+        if (f.topology !== 'cube') return
+        drag = { x: evt.clientX, y: evt.clientY, yaw: f.yaw, pitch: f.pitch }
+      })
+      action('dragMove', (_, evt) => {
+        if (!drag) return
+        engine.setTilt(drag.yaw + (evt.clientX - drag.x) * 0.22, drag.pitch - (evt.clientY - drag.y) * 0.22)
+      })
+      action('dragEnd', () => { drag = null })
+
+      const onKeyDown = (evt) => {
+        if (evt.ctrlKey || evt.metaKey || evt.altKey) return
+        const tag = evt.target?.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+        const k = evt.key
+        const kl = k.toLowerCase()
+
+        if (KEY_DIR[kl]) {
+          evt.preventDefault()
+          flashKey(kl)
+          engine.dir(KEY_DIR[kl])
+        } else if (kl === 'i' || k === 'Enter') {
+          evt.preventDefault()
+          flashKey('i')
+          engine.inward()
+        } else if (kl === 'o' || k === 'Escape' || k === 'Backspace') {
+          evt.preventDefault()
+          flashKey('o')
+          engine.outward(k === 'Escape')
+        } else if (kl === 'j') {
+          evt.preventDefault()
+          flashKey('j')
+          engine.stack(1)
+        } else if (kl === 'k') {
+          evt.preventDefault()
+          flashKey('k')
+          engine.stack(-1)
+        } else if (k === 'Tab') {
+          evt.preventDefault()
+          flashKey('tab')
+          engine.setTopology()
+        } else if (kl === 'v') {
+          evt.preventDefault()
+          flashKey('v')
+          engine.toggleSelect()
+        } else if (k === ' ') {
+          evt.preventDefault()
+          flashKey(' ')
+          engine.toggleAct()
+        } else if (k === '.') {
+          evt.preventDefault()
+          flashKey('.')
+          engine.rotate(1)
+        } else if (k === ',') {
+          evt.preventDefault()
+          flashKey(',')
+          engine.rotate(-1)
+        } else if (kl === 'r') {
+          evt.preventDefault()
+          flashKey('r')
+          engine.flushPending()
+        } else if (k === '0') {
+          evt.preventDefault()
+          engine.resetTilt()
+        } else if (k >= '1' && k <= '9') {
+          const list = engine.listPlugins()
+          const target = list[Number(k) - 1]
+          if (target) {
+            evt.preventDefault()
+            engine.switchPlugin(target.scheme)
+          }
+        }
+      }
+
+      window.addEventListener('keydown', onKeyDown)
+      cleanup(() => {
+        window.removeEventListener('keydown', onKeyDown)
+        clearTimeout(hitTimer)
+        unsub()
+        engine.destroy()
+      })
+
+      syncAndPaint(engine.frame())
+    },
+
+    render({ html, svg, props }, live) {
+      let frame = live?.frame
+      const hitKey = live?.hitKey || ''
+      if (!frame) {
+        const bootEngine = createHoneycombEngine({
+          plugins: [createAreasPlugin(props.dataset || undefined), createJjPlugin(), createLspPlugin(), createTracesPlugin(), createAgentsPlugin()],
+          initialUri: props.initialUri || 'area://root',
+          topology: props.topology,
+          stepPolicy: props.stepPolicy,
+        })
+        frame = bootEngine.frame()
+        bootEngine.destroy()
+      }
+
+      const isCube = frame.topology === 'cube'
+      const isAct = frame.mode === 'ACT'
+      const selectedSet = new Set(frame.selectedDirs)
+      const modeLabel = frame.mode === 'SELECT' ? `SELECT (${frame.selectedDirs.length})` : frame.mode
+
+      const roleForDir = (dir) => {
+        if (isAct) return frame.flowerRing[dir]?.label || '—'
+        if (isCube) {
+          const n = frame.cubeDirMap[dir]
+          return n ? `${n.roleShort} ${n.roleVerb}` : '—'
+        }
+        return frame.flowerRing[dir]?.label || 'empty'
+      }
+      const axisClassForDir = (dir) => {
+        if (!isCube || isAct) return ''
+        const n = frame.cubeDirMap[dir]
+        if (!n) return ''
+        return `ax-${n.roleAxis}`
+      }
+
+      const renderHexSvg = () => {
+        const renderCell = (dir, cell, isCentre) => {
+          const [cx, cy] = hexCenter(dir)
+          const focused = !isCentre && frame.focusDir === dir
+          const selected = !isCentre && selectedSet.has(dir)
+          const statusCls = !isAct && cell?.status ? `st-${cell.status}` : ''
+          const classes = [
+            'hex-cell',
+            isCentre ? 'is-centre' : '',
+            !cell ? 'is-empty' : '',
+            cell?.dim ? 'is-dim' : '',
+            cell?.over ? 'is-over' : '',
+            cell?.portalScheme && !isAct ? 'is-portal' : '',
+            statusCls,
+            focused ? 'is-focused' : '',
+            selected ? 'is-selected' : '',
+            cell?.tone === 'danger' ? 'is-danger' : '',
+            cell?.tone === 'primary' ? 'is-primary' : '',
+          ].filter(Boolean).join(' ')
+          const lines = cell ? wrapText(cell.label, 12, 2) : []
+          const keyBadge = isCentre ? 'I' : DIR_KEY[dir].toUpperCase()
+          const onClickExpr = isCentre ? '@inward()' : `@dir('${dir}')`
+
+          return svg`
+            <g class="${classes}" data-on:click="${onClickExpr}" role="button" tabindex="-1" aria-label="${cell ? cell.label : 'empty'}">
+              <polygon points="${hexPoints(cx, cy, 0.92)}"></polygon>
+              ${cell ? svg`
+                <text class="cell-key" x="${cx.toFixed(3)}" y="${(cy - 0.56).toFixed(3)}">${selected ? '✓ ' + keyBadge : keyBadge}</text>
+                ${lines.map((line, i) => svg`
+                  <text class="cell-label" x="${cx.toFixed(3)}" y="${(cy - (lines.length - 1) * 0.11 + i * 0.23 - 0.04).toFixed(3)}">${line}</text>
+                `)}
+                ${cell.sub ? svg`<text class="cell-sub" x="${cx.toFixed(3)}" y="${(cy + 0.37).toFixed(3)}">${wrapText(cell.sub, 16, 1)[0]}</text>` : ''}
+                ${cell.portalScheme && !isAct
+                  ? svg`<text class="cell-portal" x="${cx.toFixed(3)}" y="${(cy + 0.58).toFixed(3)}">↗ ${cell.portalScheme}://</text>`
+                  : (cell.over && !isAct ? svg`<text class="cell-flag" x="${cx.toFixed(3)}" y="${(cy + 0.58).toFixed(3)}">${cell.status === 'error' ? 'ALERT' : 'OVER 6'}</text>` : '')}
+              ` : svg`
+                <text class="cell-key" x="${cx.toFixed(3)}" y="${(cy + 0.05).toFixed(3)}">${keyBadge}</text>
+              `}
+            </g>
+          `
+        }
+
+        return svg`
+          <svg class="map" viewBox="-2.95 -2.75 5.9 5.5" role="group" aria-label="2D Hexagonal Flower">
+            <g class="hex-ghost" aria-hidden="true">
+              ${RING2.map(([gx, gy]) => svg`<polygon points="${hexPoints(gx, gy, 0.92)}"></polygon>`)}
+            </g>
+            ${COMPASS.map((d) => renderCell(d, frame.flowerRing[d] ?? null, false))}
+            ${renderCell(null, frame.flowerCentre, true)}
+          </svg>
+        `
+      }
+
+      const renderCubeSvg = () => {
+        const HALF = 0.50
+        const DIST = 2.38
+        const NEIGHBOR_R = 0.68
+        const geom = cubeFaces(0, 0, 0, HALF, frame.yaw, frame.pitch)
+
+        const roleColorX = AXIS_ENDS[frame.axisRoles.x].colorVar
+        const roleColorY = AXIS_ENDS[frame.axisRoles.y].colorVar
+        const roleColorZ = AXIS_ENDS[frame.axisRoles.z].colorVar
+
+        const arrowHead = (tipX, tipY, ux, uy, len = 0.16, spread = 0.085) => {
+          const bx = tipX - ux * len
+          const by = tipY - uy * len
+          const px = -uy * spread
+          const py = ux * spread
+          return `${tipX.toFixed(3)},${tipY.toFixed(3)} ${(bx + px).toFixed(3)},${(by + py).toFixed(3)} ${(bx - px).toFixed(3)},${(by - py).toFixed(3)}`
+        }
+
+        const faces = frame.cubeNodes.map((n) => {
+          const faceKey = `${n.sign > 0 ? '+' : '-'}${n.axis}`
+          const fc = geom.faceCenters[faceKey]
+          const len = Math.hypot(fc.x, fc.y) || 1
+          const ux = fc.x / len
+          const uy = fc.y / len
+          const isFront = n.sign > 0
+          const tipR = 1.72
+          const shaftEndR = tipR - 0.12
+          const startR = isFront ? 0.84 : 0.48
+          return {
+            ...n,
+            isFront,
+            faceTag: `${isFront ? '+' : '−'}${n.roleShort}`,
+            sideTag: isFront ? 'front' : 'back',
+            ux,
+            uy,
+            startX: isFront ? ux * startR : fc.x,
+            startY: isFront ? uy * startR : fc.y,
+            endX: ux * shaftEndR,
+            endY: uy * shaftEndR,
+            tipX: ux * tipR,
+            tipY: uy * tipR,
+            badgeX: isFront ? fc.x * 1.02 : ux * 1.24,
+            badgeY: isFront ? fc.y * 1.02 : uy * 1.24,
+            tx: ux * DIST,
+            ty: uy * DIST,
+            label: n.cell ? n.cell.label : '—',
+            sub: n.cell ? (n.cell.portalScheme ? `↗ ${n.cell.portalScheme}://` : (n.cell.sub || '')) : 'boundary',
+            keyTag: `${DIR_KEY[n.dir].toUpperCase()} · ${n.roleVerb}`,
+            empty: !n.cell,
+            over: !!n.cell?.over,
+          }
+        })
+
+        const backFaces = faces.filter((f) => !f.isFront)
+        const frontFaces = faces.filter((f) => f.isFront)
+
+        const renderArrow = (f) => svg`
+          <line class="face-arrow-line ${f.isFront ? '' : 'is-back'}"
+            x1="${f.startX.toFixed(3)}" y1="${f.startY.toFixed(3)}"
+            x2="${f.endX.toFixed(3)}" y2="${f.endY.toFixed(3)}"
+            style="stroke: var(${f.colorVar});"></line>
+          <polygon class="face-arrow-head"
+            points="${arrowHead(f.tipX, f.tipY, f.ux, f.uy)}"
+            style="fill: var(${f.colorVar});"></polygon>
+        `
+
+        const renderFaceBadge = (f) => svg`
+          <rect class="${f.isFront ? 'face-badge-front' : 'face-badge-back'}"
+            x="${(f.badgeX - 0.27).toFixed(3)}" y="${(f.badgeY - 0.165).toFixed(3)}"
+            width="0.54" height="0.33" rx="0.075"
+            style="${!f.isFront ? `stroke: var(${f.colorVar});` : ''}"></rect>
+          <text class="face-name" x="${f.badgeX.toFixed(3)}" y="${(f.badgeY - 0.01).toFixed(3)}" style="fill: var(${f.colorVar});">${f.faceTag}</text>
+          <text class="face-side" x="${f.badgeX.toFixed(3)}" y="${(f.badgeY + 0.12).toFixed(3)}">${f.sideTag}</text>
+        `
+
+        const renderNeighborHex = (f) => {
+          const lines = f.empty ? ['—'] : wrapText(f.label, 9, 2)
+          return svg`
+            <g class="neighbor-hex">
+              <polygon points="${hexPoints(f.tx, f.ty, NEIGHBOR_R)}"
+                style="${!f.empty && !f.over ? `stroke: color-mix(in srgb, var(${f.colorVar}) 55%, var(--_border));` : ''}"></polygon>
+              <text class="nb-key" x="${f.tx.toFixed(3)}" y="${(f.ty - 0.36).toFixed(3)}" style="fill: var(${f.colorVar});">${f.keyTag}</text>
+              ${lines.map((line, i) => svg`
+                <text class="nb-title" x="${f.tx.toFixed(3)}" y="${(f.ty - (lines.length - 1) * 0.10 + i * 0.21 + 0.02).toFixed(3)}">${line}</text>
+              `)}
+              <text class="nb-sub" x="${f.tx.toFixed(3)}" y="${(f.ty + 0.38).toFixed(3)}">${wrapText(f.sub, 12, 1)[0]}</text>
+            </g>
+          `
+        }
+
+        return svg`
+          <svg class="map" viewBox="-3.3 -3.05 6.6 6.1" role="group" aria-label="3D Cube Faces Overlay"
+            data-on:pointerdown="@dragStart(evt)"
+            data-on:pointermove="@dragMove(evt)"
+            data-on:pointerup="@dragEnd()"
+            data-on:pointercancel="@dragEnd()">
+
+            ${backFaces.map((f) => svg`
+              <g class="face-group ${f.empty ? 'is-empty' : ''} ${f.over ? 'is-over' : ''}"
+                data-on:click="@dir('${f.dir}')" role="button" tabindex="-1" aria-label="${f.faceTag} ${f.label}">
+                ${renderArrow(f)}
+                ${renderNeighborHex(f)}
+              </g>
+            `)}
+
+            <g class="hero-cube" data-on:click="@toggleAct()" role="button" tabindex="-1" aria-label="Active cube ${frame.cubeAnchor.label}">
+              <polygon class="hero-face" points="${geom.faceY}" style="fill: color-mix(in srgb, var(${roleColorY}) 26%, var(--_surface-2));"></polygon>
+              <polygon class="hero-face" points="${geom.faceX}" style="fill: color-mix(in srgb, var(${roleColorX}) 18%, var(--_surface-2));"></polygon>
+              <polygon class="hero-face" points="${geom.faceZ}" style="fill: color-mix(in srgb, var(${roleColorZ}) 12%, var(--_surface));"></polygon>
+              ${geom.backEdges.map(([a, b]) => svg`
+                <line class="hero-edge-back" x1="${a.x.toFixed(3)}" y1="${a.y.toFixed(3)}" x2="${b.x.toFixed(3)}" y2="${b.y.toFixed(3)}"></line>
+              `)}
+              <polygon class="hero-outline" points="${geom.outline}"></polygon>
+              ${geom.frontEdges.map(([a, b]) => svg`
+                <line class="hero-edge-front" x1="${a.x.toFixed(3)}" y1="${a.y.toFixed(3)}" x2="${b.x.toFixed(3)}" y2="${b.y.toFixed(3)}"></line>
+              `)}
+              <circle class="hero-vertex" cx="${geom.frontCorner.x.toFixed(3)}" cy="${geom.frontCorner.y.toFixed(3)}" r="0.065"></circle>
+            </g>
+
+            ${backFaces.map((f) => svg`
+              <g class="face-group ${f.empty ? 'is-empty' : ''}" data-on:click="@dir('${f.dir}')" aria-hidden="true">
+                ${renderFaceBadge(f)}
+              </g>
+            `)}
+
+            ${frontFaces.map((f) => svg`
+              <g class="face-group ${f.empty ? 'is-empty' : ''} ${f.over ? 'is-over' : ''}"
+                data-on:click="@dir('${f.dir}')" role="button" tabindex="-1" aria-label="${f.faceTag} ${f.label}">
+                ${renderFaceBadge(f)}
+                ${renderArrow(f)}
+                ${renderNeighborHex(f)}
+              </g>
+            `)}
+          </svg>
+        `
+      }
+
+      const inspectTitle = isCube ? frame.cubeAnchor.label : (frame.focusedCell?.label || frame.plugin.title)
+      const inspectDetail = isCube ? (frame.cubeAnchor.detail || '') : (frame.focusedCell?.detail || '')
+      const xSpec = frame.axisSpecs.x
+      const ySpec = frame.axisSpecs.y
+      const zSpec = frame.axisSpecs.z
+
+      const keycap = (k, label, expr, extraCls = '') => html`
+        <button type="button" class="keycap ${extraCls} ${hitKey === k.toLowerCase() ? 'is-hit' : ''}" data-on:click="${expr}">
+          <span class="k">${k}</span>
+          <span class="r">${label}</span>
+        </button>
+      `
+
+      return html`
+        <style>${NAV_STYLES}</style>
+        <div class="wrap">
+          <div class="plugin-bar" part="plugins">
+            <div class="plugin-tabs" role="tablist" aria-label="Domain Plugins">
+              ${frame.plugins.map((p, idx) => html`
+                <button type="button" role="tab" class="plugin-tab" aria-selected="${p.active ? 'true' : 'false'}" data-on:click="@plugin('${p.scheme}')">
+                  <span class="pk">${idx + 1}</span>
+                  <span>${p.title}</span>
+                  ${p.overCount > 0 ? html`<span class="over-dot" title="${p.overCount} over six"></span>` : ''}
+                </button>
+              `)}
+            </div>
+            <span class="census-pill ${frame.census.totalOver > 0 ? 'is-over' : ''}">
+              ${frame.census.totalOver > 0 ? `Census · ${frame.census.totalOver} over 6` : 'Census · all ≤ 6 ✓'}
+            </span>
+          </div>
+
+          <div class="top" part="hud">
+            <span class="mode-chip">${modeLabel}</span>
+
+            <div class="seg" role="group" aria-label="Topology">
+              <button type="button" aria-pressed="${!isCube ? 'true' : 'false'}" data-on:click="@topology('hex')">
+                2D Hex · Flower
+              </button>
+              <button type="button" aria-pressed="${isCube ? 'true' : 'false'}" data-on:click="@topology('cube')">
+                3D Cube · 3-Axis <kbd>Tab</kbd>
+              </button>
+            </div>
+
+            <div class="policy-toggle">
+              ${frame.plugin.canSimulateLive ? html`
+                <button type="button" class="mini-btn" data-on:click="@simulateLive()">+ Live spike</button>
+              ` : ''}
+              ${frame.pendingUpdates > 0 ? html`
+                <button type="button" class="mini-btn is-pulse" data-on:click="@flushPending()">⚡ ${frame.pendingUpdates} buffered · r</button>
+              ` : ''}
+              ${!isCube ? html`
+                <div class="seg" role="group" aria-label="2D step policy">
+                  <button type="button" aria-pressed="${frame.stepPolicy === 'focus' ? 'true' : 'false'}" data-on:click="@policy('focus')">Focus→Enter</button>
+                  <button type="button" aria-pressed="${frame.stepPolicy === 'instant' ? 'true' : 'false'}" data-on:click="@policy('instant')">Direct</button>
+                </div>
+              ` : html`
+                <button type="button" class="mini-btn" data-on:click="@rotate(-1)">, −120°</button>
+                <button type="button" class="mini-btn" data-on:click="@rotate(1)">. +120°</button>
+                ${(frame.yaw !== 0 || frame.pitch !== 0) ? html`<button type="button" class="mini-btn" data-on:click="@resetTilt()">0 snap</button>` : ''}
+              `}
+            </div>
+          </div>
+
+          <div class="subbar">
+            <nav class="crumbs" aria-label="Breadcrumb">
+              ${frame.crumbs.map((c, idx) => html`
+                ${idx > 0 ? html`<span class="${c.isPortal ? 'sep-portal' : 'sep'}">${c.isPortal ? '↗' : '›'}</span>` : ''}
+                ${idx < frame.crumbs.length - 1
+                  ? html`<button type="button" class="crumb" data-on:click="@crumb(${idx})">${c.label}</button>`
+                  : html`<span class="crumb-cur" aria-current="location">${c.label}</span>`}
+              `)}
+            </nav>
+            <span class="uri-pill">${frame.uri}</span>
+          </div>
+
+          <div class="grid">
+            <section class="stage-card" part="stage" aria-label="Interactive map">
+              <div class="stage-meta">
+                <span>${isCube ? `CUBE: ${frame.cubeAnchor.label.toUpperCase()} (drag tilt)` : `${frame.plugin.badge} · 1+6 HEX FLOWER`}</span>
+                ${isCube ? html`
+                  <span class="axis-legend">
+                    <span class="axis-dot"><i class="swatch" style="background: var(--_axis-x);"></i>${xSpec.name}</span>
+                    <span class="axis-dot"><i class="swatch" style="background: var(--_axis-y);"></i>${ySpec.name}</span>
+                    <span class="axis-dot"><i class="swatch" style="background: var(--_axis-z);"></i>${zSpec.name}</span>
+                  </span>
+                ` : html`
+                  <span>${frame.canPage ? `page ${frame.page}/${frame.pages} · j/k` : (frame.plugin.freezeWhileFocused ? 'freeze-on-focus' : 'limit ≤ 6')}</span>
+                `}
+              </div>
+              <div class="svg-box">
+                ${isCube && !isAct ? renderCubeSvg() : renderHexSvg()}
+              </div>
+            </section>
+
+            <aside class="side">
+              <section class="panel">
+                <div class="panel-title">
+                  <span>${isAct ? 'Verb Target' : (isCube ? 'Active Cube' : (frame.focusDir ? 'Focused Seat' : 'Active Centre'))}</span>
+                  <span>${frame.plugin.scheme}://</span>
+                </div>
+                <div class="inspect-name">${inspectTitle}</div>
+                <div class="inspect-detail">${inspectDetail}</div>
+                <div class="quick-actions">
+                  <button type="button" class="qa primary" data-on:click="@inward()">i · Enter</button>
+                  <button type="button" class="qa" data-on:click="@outward()">o · Out</button>
+                  <button type="button" class="qa" data-on:click="@toggleAct()">Space · ${isAct ? 'Cancel' : 'Verbs'}</button>
+                  ${!isCube ? html`<button type="button" class="qa" data-on:click="@toggleSelect()">v · Select</button>` : ''}
+                  ${frame.pendingUpdates > 0 ? html`<button type="button" class="qa accent" data-on:click="@flushPending()">r · Refresh</button>` : ''}
+                  <button type="button" class="qa" data-on:click="@resetDemo()">Reset</button>
+                </div>
+              </section>
+
+              <section class="panel" part="keys">
+                <div class="panel-title">
+                  <span>Live Keymap</span>
+                  <span>${isAct ? 'VERBS' : (isCube ? `ROT ${frame.rotation * 120}°` : 'RADIAL')}</span>
+                </div>
+                <div class="kbd-deck">
+                  <div class="kbd-row r1">
+                    ${keycap('Y', roleForDir('nw'), "@dir('nw')", axisClassForDir('nw'))}
+                    ${keycap('U', roleForDir('ne'), "@dir('ne')", axisClassForDir('ne'))}
+                    ${keycap('I', isAct ? 'exec' : 'in', '@inward()')}
+                    ${keycap('O', isAct ? 'norm' : 'out', '@outward()')}
+                  </div>
+                  <div class="kbd-row r2">
+                    ${keycap('H', roleForDir('w'), "@dir('w')", axisClassForDir('w'))}
+                    ${keycap('J', isCube ? `${ySpec.short} −` : 'page ↓', '@page(1)', frame.canPage || isCube ? '' : 'is-dim')}
+                    ${keycap('K', isCube ? `${ySpec.short} +` : 'page ↑', '@page(-1)', frame.canPage || isCube ? '' : 'is-dim')}
+                    ${keycap('L', roleForDir('e'), "@dir('e')", axisClassForDir('e'))}
+                  </div>
+                  <div class="kbd-row r3">
+                    ${keycap('N', roleForDir('sw'), "@dir('sw')", axisClassForDir('sw'))}
+                    ${keycap('M', roleForDir('se'), "@dir('se')", axisClassForDir('se'))}
+                  </div>
+                  <div class="mod-row">
+                    ${keycap('Tab', isCube ? '→ 2D' : '→ 3D', '@topology()')}
+                    ${keycap('Space', isAct ? 'norm' : 'verbs', '@toggleAct()')}
+                    ${keycap('V', 'multi', '@toggleSelect()', isCube ? 'is-dim' : '')}
+                    ${keycap('.', 'rot 120°', '@rotate(1)', isCube ? '' : 'is-dim')}
+                  </div>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </div>
+      `
+    },
+  })
+}
+
+if (typeof window !== 'undefined' && !window.__HONEYCOMB_NO_AUTO_REGISTER__) {
+  registerHoneycombRocket()
+}
+</script></head><body data-signals="{&quot;toast&quot;:&quot;2D Hex Flower · h l y u n m focus a seat, i enters, Tab for 3D Cube, 1–5 switch plugins&quot;,&quot;serverEvents&quot;:0}"><div class="proto-shell"><honeycomb-nav id="hc-nav" topology="hex" step-policy="focus" dataset="{&quot;host&quot;:&quot;asus&quot;,&quot;limit&quot;:6,&quot;areas&quot;:[{&quot;cell&quot;:&quot;centre&quot;,&quot;name&quot;:&quot;home&quot;,&quot;title&quot;:&quot;Home&quot;,&quot;folder&quot;:&quot;~&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-home-1&quot;,&quot;title&quot;:&quot;Weekly triage&quot;,&quot;sub&quot;:&quot;12m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Reviewing over-six areas and inbox notes&quot;},{&quot;id&quot;:&quot;s-home-2&quot;,&quot;title&quot;:&quot;Dotfiles sync&quot;,&quot;sub&quot;:&quot;2h ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Checking host drift across asus and homelab&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-home-1&quot;,&quot;title&quot;:&quot;Archive old scratch&quot;,&quot;sub&quot;:&quot;open&quot;,&quot;status&quot;:&quot;open&quot;,&quot;branch&quot;:&quot;chore/scratch&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-h1&quot;,&quot;title&quot;:&quot;README.md&quot;,&quot;sub&quot;:&quot;+14 −3&quot;,&quot;detail&quot;:&quot;Updated navigation table&quot;},{&quot;id&quot;:&quot;f-h2&quot;,&quot;title&quot;:&quot;notes.md&quot;,&quot;sub&quot;:&quot;+8 −21&quot;,&quot;detail&quot;:&quot;Trimmed resolved items&quot;}]}],&quot;windows&quot;:[{&quot;id&quot;:&quot;w-home-1&quot;,&quot;title&quot;:&quot;Ghostty · ~&quot;,&quot;sub&quot;:&quot;terminal&quot;,&quot;detail&quot;:&quot;niri workspace 1 · home&quot;}],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-home-1&quot;,&quot;title&quot;:&quot;Rule of six manifesto&quot;,&quot;sub&quot;:&quot;hub/index&quot;,&quot;detail&quot;:&quot;No collection navigated by hand passes six&quot;}]}},{&quot;cell&quot;:&quot;e&quot;,&quot;name&quot;:&quot;work&quot;,&quot;title&quot;:&quot;Work&quot;,&quot;folder&quot;:&quot;~/Work&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-work-1&quot;,&quot;title&quot;:&quot;Auth token refresh&quot;,&quot;sub&quot;:&quot;8m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;OAuth rotation edge case in refresh worker&quot;},{&quot;id&quot;:&quot;s-work-2&quot;,&quot;title&quot;:&quot;Query planner trace&quot;,&quot;sub&quot;:&quot;41m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Reducing p99 join latency on billing ledger&quot;,&quot;portalUri&quot;:&quot;trace://prod/trace-9f2a&quot;},{&quot;id&quot;:&quot;s-work-3&quot;,&quot;title&quot;:&quot;RFC: event schema v3&quot;,&quot;sub&quot;:&quot;3h ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Drafting backward-compatible payload union&quot;},{&quot;id&quot;:&quot;s-work-4&quot;,&quot;title&quot;:&quot;Release checklist&quot;,&quot;sub&quot;:&quot;1d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Canary rollout verification steps&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-work-1&quot;,&quot;title&quot;:&quot;Fix token race&quot;,&quot;sub&quot;:&quot;in progress&quot;,&quot;status&quot;:&quot;active&quot;,&quot;branch&quot;:&quot;fix/token-race&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-w1&quot;,&quot;title&quot;:&quot;refresh.ts&quot;,&quot;sub&quot;:&quot;+42 −18&quot;,&quot;detail&quot;:&quot;Single-flight lock around token exchange&quot;},{&quot;id&quot;:&quot;f-w2&quot;,&quot;title&quot;:&quot;refresh.test.ts&quot;,&quot;sub&quot;:&quot;+67 −0&quot;,&quot;detail&quot;:&quot;Concurrent refresh contention test&quot;},{&quot;id&quot;:&quot;f-w3&quot;,&quot;title&quot;:&quot;metrics.ts&quot;,&quot;sub&quot;:&quot;+9 −2&quot;,&quot;detail&quot;:&quot;Track lock wait histogram&quot;}]},{&quot;id&quot;:&quot;t-work-2&quot;,&quot;title&quot;:&quot;Add canary alerts&quot;,&quot;sub&quot;:&quot;review&quot;,&quot;status&quot;:&quot;review&quot;,&quot;branch&quot;:&quot;ops/canary&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-w4&quot;,&quot;title&quot;:&quot;alerts.yaml&quot;,&quot;sub&quot;:&quot;+31 −4&quot;,&quot;detail&quot;:&quot;Error budget burn rate rule&quot;}]}],&quot;windows&quot;:[{&quot;id&quot;:&quot;w-work-1&quot;,&quot;title&quot;:&quot;Helix · api-core&quot;,&quot;sub&quot;:&quot;editor&quot;,&quot;detail&quot;:&quot;niri workspace work · e&quot;},{&quot;id&quot;:&quot;w-work-2&quot;,&quot;title&quot;:&quot;Prod Traces&quot;,&quot;sub&quot;:&quot;↗ trace://&quot;,&quot;detail&quot;:&quot;Live latency &amp; saturation telemetry (portal to trace://prod)&quot;,&quot;portalUri&quot;:&quot;trace://prod&quot;}],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-work-1&quot;,&quot;title&quot;:&quot;Q4 architecture notes&quot;,&quot;sub&quot;:&quot;hub/work&quot;,&quot;detail&quot;:&quot;Service boundaries and SLA targets&quot;}]}},{&quot;cell&quot;:&quot;se&quot;,&quot;name&quot;:&quot;research&quot;,&quot;title&quot;:&quot;Research&quot;,&quot;folder&quot;:&quot;~/Research&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-res-1&quot;,&quot;title&quot;:&quot;Hex / cube duality&quot;,&quot;sub&quot;:&quot;4m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Projecting Z^3 along (1,1,1) onto axial hexes&quot;},{&quot;id&quot;:&quot;s-res-2&quot;,&quot;title&quot;:&quot;IWE graph queries&quot;,&quot;sub&quot;:&quot;5h ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Transitive backlink pruning experiments&quot;},{&quot;id&quot;:&quot;s-res-3&quot;,&quot;title&quot;:&quot;Spatial memory paper&quot;,&quot;sub&quot;:&quot;2d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Radial constancy vs list scanning speed&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-res-1&quot;,&quot;title&quot;:&quot;Sketch 3-axis rot&quot;,&quot;sub&quot;:&quot;open&quot;,&quot;status&quot;:&quot;open&quot;,&quot;branch&quot;:&quot;exp/rotate&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-r1&quot;,&quot;title&quot;:&quot;lattice.md&quot;,&quot;sub&quot;:&quot;+54 −6&quot;,&quot;detail&quot;:&quot;120-degree cyclic axis permutation proof&quot;}]}],&quot;windows&quot;:[],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-res-1&quot;,&quot;title&quot;:&quot;Miller&#x27;s law &amp; 6&quot;,&quot;sub&quot;:&quot;kb/research&quot;,&quot;detail&quot;:&quot;Why 6 neighbors fits working memory&quot;},{&quot;id&quot;:&quot;n-res-2&quot;,&quot;title&quot;:&quot;Helix select-act&quot;,&quot;sub&quot;:&quot;kb/research&quot;,&quot;detail&quot;:&quot;Noun-then-verb modal composition&quot;},{&quot;id&quot;:&quot;n-res-3&quot;,&quot;title&quot;:&quot;Isometric cubes&quot;,&quot;sub&quot;:&quot;kb/research&quot;,&quot;detail&quot;:&quot;Von Neumann 6-neighborhood occlusion rules&quot;}]}},{&quot;cell&quot;:&quot;sw&quot;,&quot;name&quot;:&quot;nix&quot;,&quot;title&quot;:&quot;Nix&quot;,&quot;folder&quot;:&quot;~/Nix&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-nix-1&quot;,&quot;title&quot;:&quot;Honeycomb nav UX&quot;,&quot;sub&quot;:&quot;now&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Approach D dual-topology 2D hex + 3D cube&quot;},{&quot;id&quot;:&quot;s-nix-2&quot;,&quot;title&quot;:&quot;OpenCode http-nu&quot;,&quot;sub&quot;:&quot;2h ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Datastar SSE panel + ComposerPill bridge&quot;},{&quot;id&quot;:&quot;s-nix-3&quot;,&quot;title&quot;:&quot;Niri axis binds&quot;,&quot;sub&quot;:&quot;6h ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Aligning Mod+H/L/Y/U/N/M across workspaces&quot;},{&quot;id&quot;:&quot;s-nix-4&quot;,&quot;title&quot;:&quot;Flake comb audit&quot;,&quot;sub&quot;:&quot;1d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Keeping directory entries within six&quot;},{&quot;id&quot;:&quot;s-nix-5&quot;,&quot;title&quot;:&quot;Homelab spindle&quot;,&quot;sub&quot;:&quot;2d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Nixbot CI runner cache tuning&quot;},{&quot;id&quot;:&quot;s-nix-6&quot;,&quot;title&quot;:&quot;Tangled knot1 sync&quot;,&quot;sub&quot;:&quot;3d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Avoiding concurrent fetch rate limits&quot;},{&quot;id&quot;:&quot;s-nix-7&quot;,&quot;title&quot;:&quot;Home-activate path&quot;,&quot;sub&quot;:&quot;4d ago&quot;,&quot;status&quot;:&quot;stale&quot;,&quot;detail&quot;:&quot;Folder gone · ready to archive&quot;},{&quot;id&quot;:&quot;s-nix-8&quot;,&quot;title&quot;:&quot;Legacy jj revsets&quot;,&quot;sub&quot;:&quot;6d ago&quot;,&quot;status&quot;:&quot;stale&quot;,&quot;detail&quot;:&quot;Delivered on main · ready to archive&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-nix-1&quot;,&quot;title&quot;:&quot;Dual-topology spec&quot;,&quot;sub&quot;:&quot;active&quot;,&quot;status&quot;:&quot;active&quot;,&quot;branch&quot;:&quot;feat/nav-controls&quot;,&quot;portalUri&quot;:&quot;jj://honeycomb/kqz1&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-n1&quot;,&quot;title&quot;:&quot;default.nix&quot;,&quot;sub&quot;:&quot;+28 −4&quot;,&quot;detail&quot;:&quot;Policy metadata for 2D/3D duality&quot;},{&quot;id&quot;:&quot;f-n2&quot;,&quot;title&quot;:&quot;hub.js&quot;,&quot;sub&quot;:&quot;+95 −32&quot;,&quot;detail&quot;:&quot;Focus-then-enter + Cube toggle (portal → lsp://)&quot;,&quot;portalUri&quot;:&quot;lsp://honeycomb/fn:computeViews&quot;},{&quot;id&quot;:&quot;f-n3&quot;,&quot;title&quot;:&quot;gui.tsx&quot;,&quot;sub&quot;:&quot;+110 −40&quot;,&quot;detail&quot;:&quot;OpenCode panel 3D cube projection&quot;},{&quot;id&quot;:&quot;f-n4&quot;,&quot;title&quot;:&quot;model.ts&quot;,&quot;sub&quot;:&quot;+64 −12&quot;,&quot;detail&quot;:&quot;Shared dual-topology state machine&quot;}]},{&quot;id&quot;:&quot;t-nix-2&quot;,&quot;title&quot;:&quot;Prune old worktrees&quot;,&quot;sub&quot;:&quot;ready&quot;,&quot;status&quot;:&quot;ready&quot;,&quot;branch&quot;:&quot;chore/prune&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-n5&quot;,&quot;title&quot;:&quot;honeycomb.nu&quot;,&quot;sub&quot;:&quot;+18 −5&quot;,&quot;detail&quot;:&quot;Stray change cleanup guard&quot;}]}],&quot;windows&quot;:[{&quot;id&quot;:&quot;w-nix-1&quot;,&quot;title&quot;:&quot;OpenCode · honeycomb&quot;,&quot;sub&quot;:&quot;desktop&quot;,&quot;detail&quot;:&quot;niri workspace nix · sw&quot;},{&quot;id&quot;:&quot;w-nix-2&quot;,&quot;title&quot;:&quot;JJ Stack · kqz1&quot;,&quot;sub&quot;:&quot;↗ jj://&quot;,&quot;detail&quot;:&quot;Jump into Honeycomb JJ commit graph&quot;,&quot;portalUri&quot;:&quot;jj://honeycomb/kqz1&quot;}],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-nix-1&quot;,&quot;title&quot;:&quot;Comb baseline&quot;,&quot;sub&quot;:&quot;kb/nix&quot;,&quot;detail&quot;:&quot;Zero debt on honeycomb repo&quot;}]}},{&quot;cell&quot;:&quot;w&quot;,&quot;name&quot;:&quot;ai&quot;,&quot;title&quot;:&quot;AI &amp; agents&quot;,&quot;folder&quot;:&quot;~/AI&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-ai-1&quot;,&quot;title&quot;:&quot;Agent skill router&quot;,&quot;sub&quot;:&quot;25m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Routing specialized MCP workflows&quot;},{&quot;id&quot;:&quot;s-ai-2&quot;,&quot;title&quot;:&quot;Eval harness diff&quot;,&quot;sub&quot;:&quot;4h ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Comparing structured tool traces&quot;},{&quot;id&quot;:&quot;s-ai-3&quot;,&quot;title&quot;:&quot;Context compaction&quot;,&quot;sub&quot;:&quot;1d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Preserving key invariants across handoffs&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-ai-1&quot;,&quot;title&quot;:&quot;MCP flower tool&quot;,&quot;sub&quot;:&quot;open&quot;,&quot;status&quot;:&quot;open&quot;,&quot;branch&quot;:&quot;feat/mcp-flower&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-a1&quot;,&quot;title&quot;:&quot;mcp.nu&quot;,&quot;sub&quot;:&quot;+36 −9&quot;,&quot;detail&quot;:&quot;Expose current topology snapshot&quot;}]}],&quot;windows&quot;:[{&quot;id&quot;:&quot;w-ai-1&quot;,&quot;title&quot;:&quot;Agent Fleet&quot;,&quot;sub&quot;:&quot;↗ agent://&quot;,&quot;detail&quot;:&quot;Monitor active subagents in agent://fleet&quot;,&quot;portalUri&quot;:&quot;agent://fleet&quot;}],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-ai-1&quot;,&quot;title&quot;:&quot;System One probes&quot;,&quot;sub&quot;:&quot;kb/ai&quot;,&quot;detail&quot;:&quot;Fast typed judgments in pipelines&quot;}]}},{&quot;cell&quot;:&quot;nw&quot;,&quot;name&quot;:&quot;xr&quot;,&quot;title&quot;:&quot;XR&quot;,&quot;folder&quot;:&quot;~/XR&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-xr-1&quot;,&quot;title&quot;:&quot;jj-dojo 3D graph&quot;,&quot;sub&quot;:&quot;19m ago&quot;,&quot;status&quot;:&quot;active&quot;,&quot;detail&quot;:&quot;Walking commit cubes in spatial view&quot;},{&quot;id&quot;:&quot;s-xr-2&quot;,&quot;title&quot;:&quot;Hand-ray flower&quot;,&quot;sub&quot;:&quot;1d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Six-sector flick selection in VR&quot;}],&quot;tasks&quot;:[{&quot;id&quot;:&quot;t-xr-1&quot;,&quot;title&quot;:&quot;Cube shader edges&quot;,&quot;sub&quot;:&quot;active&quot;,&quot;status&quot;:&quot;active&quot;,&quot;branch&quot;:&quot;feat/cube-edges&quot;,&quot;files&quot;:[{&quot;id&quot;:&quot;f-x1&quot;,&quot;title&quot;:&quot;voxel.wgsl&quot;,&quot;sub&quot;:&quot;+72 −14&quot;,&quot;detail&quot;:&quot;Crisp beveled edges on Von Neumann cross&quot;},{&quot;id&quot;:&quot;f-x2&quot;,&quot;title&quot;:&quot;camera.rs&quot;,&quot;sub&quot;:&quot;+40 −11&quot;,&quot;detail&quot;:&quot;Snap camera to (1,1,1) diagonal&quot;}]}],&quot;windows&quot;:[{&quot;id&quot;:&quot;w-xr-1&quot;,&quot;title&quot;:&quot;Bevy · jj-dojo&quot;,&quot;sub&quot;:&quot;viewport&quot;,&quot;detail&quot;:&quot;niri workspace xr · nw&quot;}],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-xr-1&quot;,&quot;title&quot;:&quot;Spatial anchors&quot;,&quot;sub&quot;:&quot;kb/xr&quot;,&quot;detail&quot;:&quot;1+6 horizon prevents 3D occlusion&quot;}]}},{&quot;cell&quot;:&quot;ne&quot;,&quot;name&quot;:&quot;life&quot;,&quot;title&quot;:&quot;Life&quot;,&quot;folder&quot;:&quot;~/Life&quot;,&quot;kinds&quot;:{&quot;sessions&quot;:[{&quot;id&quot;:&quot;s-life-1&quot;,&quot;title&quot;:&quot;Weekend trip plan&quot;,&quot;sub&quot;:&quot;1d ago&quot;,&quot;status&quot;:&quot;idle&quot;,&quot;detail&quot;:&quot;Trail map and cabin checklist&quot;}],&quot;tasks&quot;:[],&quot;windows&quot;:[],&quot;notes&quot;:[{&quot;id&quot;:&quot;n-life-1&quot;,&quot;title&quot;:&quot;Espresso dial-in&quot;,&quot;sub&quot;:&quot;kb/personal&quot;,&quot;detail&quot;:&quot;18g in, 38g out in 29s&quot;},{&quot;id&quot;:&quot;n-life-2&quot;,&quot;title&quot;:&quot;Reading queue&quot;,&quot;sub&quot;:&quot;kb/personal&quot;,&quot;detail&quot;:&quot;Capped strictly at 6 books&quot;}]}}]}"></honeycomb-nav><honeycomb-toast id="hc-toast" data-attr:message="$toast" data-attr:server-count="String($serverEvents)"></honeycomb-toast></div></body></html>
