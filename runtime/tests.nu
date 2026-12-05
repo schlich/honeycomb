@@ -132,11 +132,56 @@ def prune-tests [script: path, home: path] {
     "stray" | save ($repo | path join stray)
     do { cd $repo; ^jj new --quiet 'trunk()' o+e>| ignore }
   }
+  # A luvus that knows tasks and workspaces in this project and others: the
+  # limit holds per project, so only this one's count here.
+  let common = (^git -C $repo rev-parse --path-format=absolute --git-common-dir | str trim)
+  let checkouts = (^git -C $repo worktree list --porcelain | lines | parse --regex '^worktree (?<path>.+)$' | get path)
+  let main_checkout = ($checkouts | first)
+  let wip_checkout = ($checkouts | where {|path| ($path | path basename) == wt-wip } | first)
+  let elsewhere = ($base | path join elsewhere .git)
+  {
+    result: {
+      tasks: [
+        { id: t1, status: running, project: { root: $common } }
+        { id: t2, status: queued, project: { root: $elsewhere } }
+        { id: t3, status: queued }
+        { id: t4, status: done, project: { root: $common } }
+      ]
+    }
+  } | to json | save --force ($base | path join tasks.json)
+  {
+    result: {
+      workspaces: [
+        { name: here, workspace: "0", cwd: $main_checkout }
+        { name: inside, workspace: "1", cwd: ($main_checkout | path join sub) }
+        { name: wip, workspace: "2", cwd: $wip_checkout }
+        { name: sibling, workspace: "3", cwd: $"($main_checkout)-other" }
+        { name: home, workspace: "4", cwd: $home }
+      ]
+    }
+  } | to json | save --force ($base | path join workspaces.json)
+  let bin = ($base | path join bin)
+  mkdir $bin
+  let luvus = ($bin | path join luvus)
+  [
+    $"#!($nu.current-exe) --no-config-file"
+    "def main [...args: string] {"
+    "  let file = match ($args | str join ' ') {"
+    $"    'task list' => (($base | path join tasks.json | to nuon))"
+    $"    'workspace list' => (($base | path join workspaces.json | to nuon))"
+    "    _ => { exit 1 }"
+    "  }"
+    "  print (open --raw $file)"
+    "}"
+  ] | str join "\n" | save --force $luvus
+  ^chmod +x $luvus
+  let with_luvus = ($env.PATH | each {|p| $p | split row (char esep) } | flatten | prepend $bin)
   let honeycomb = {|args: list<string>| do { cd $repo; ^nu --no-config-file $script ...$args | complete } }
-  let comb = (do $honeycomb [comb --json])
+  let comb = (with-env { PATH: $with_luvus } { do $honeycomb [comb --json] })
   if $comb.exit_code != 0 { print $comb.stderr; return ["comb runs in a jj repository"] }
   let counted = ($comb.stdout | from json)
   let count_of = {|name| $counted.collections | where collection == $name | get 0.count }
+  let members_of = {|name| $counted.collections | where collection == $name | get 0.members }
   let pruned = (do $honeycomb [prune --yes])
   if $pruned.exit_code != 0 { print $pruned.stderr; return ["prune --yes runs"] }
   let branches = (^git -C $repo branch --format "%(refname:short)" | lines)
@@ -144,6 +189,8 @@ def prune-tests [script: path, home: path] {
     (expect "comb counts the open branch as a topic" (do $count_of "open topics") 1)
     (expect "comb counts a change nothing points at" [(do $count_of "stray changes") ($counted.collections | where collection == "stray changes" | get 0.members.0 | str ends-with " stray")] [1 true])
     (expect "comb lists worktrees left on no branch at a delivered commit" ($counted.leftover_worktrees | each { path basename } | sort) [wt-dirty wt-left])
+    (expect "comb counts only this project's open tasks" (do $members_of "open tasks") ["t1 running"])
+    (expect "comb counts only the workspaces open in this project's checkouts" (do $members_of "luvus workspaces") [here inside wip])
     (expect "prune removes the delivered branch and keeps the open one" ($branches | sort) [main wip])
     (expect "prune removes the delivered worktrees, and only those" ([wt-done wt-left wt-wip wt-dirty] | each {|name| do $tree $name | path exists }) [false false true true])
     (expect "prune says why it kept a worktree" ($pruned.stdout | str contains "uncommitted work") true)

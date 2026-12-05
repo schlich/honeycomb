@@ -1,7 +1,7 @@
 # honeycomb: the rule of six for what accumulates while work is under way
 # (README.md).
 #
-#   comb      this repository's open topics, worktrees and tasks, luvus's
+#   comb      this repository's open topics, worktrees, tasks and luvus
 #             workspaces, and Claude's sessions per area, against six
 #   prune     remove the branches trunk already holds, with their worktrees
 #             and the luvus workspaces open on them
@@ -62,14 +62,15 @@ def detached-delivered [trees: list, trunk: string] {
   }
 }
 
-# This repository's luvus tasks, when luvus runs here.
+# This repository's luvus tasks, when luvus runs here. A task with no
+# project belongs to none.
 def repo-tasks [] {
   if (which luvus | is-empty) { return [] }
   let listed = (^luvus task list | complete)
   if $listed.exit_code != 0 { return [] }
   let root = (^git rev-parse --path-format=absolute --git-common-dir | str trim)
   try {
-    $listed.stdout | from json | get result.tasks | where {|task| ($task.project?.root? | default $root) == $root }
+    $listed.stdout | from json | get result.tasks | where {|task| $task.project?.root? == $root }
   } catch { [] }
 }
 
@@ -109,6 +110,23 @@ def luvus-workspaces [] {
   let listed = (^luvus workspace list | complete)
   if $listed.exit_code != 0 { return [] }
   try { $listed.stdout | from json | get result.workspaces } catch { [] }
+}
+
+# Every checkout of this repository: the shared one and all its worktrees,
+# luvus's among them.
+def checkouts [] {
+  git-lines worktree list --porcelain | parse --regex '^worktree (?<path>.+)$' | get path
+}
+
+# luvus's workspaces open in this repository, in any of its checkouts. The
+# limit of six holds per project, so another project's workspaces, and ones
+# open on no project, do not count here.
+def project-workspaces [] {
+  let roots = (checkouts)
+  luvus-workspaces | where {|space|
+    let cwd = ($space.cwd? | default "")
+    $roots | any {|root| $cwd == $root or ($cwd | str starts-with $"($root)/") }
+  }
 }
 
 # Close the luvus workspace open on a directory, if one is.
@@ -315,8 +333,9 @@ def plan-from [config: path, root: path, areas: list] {
   sidebar-plan ($config_data.preferences?.epitaxyPrefs? | default {}) (claude-sessions $root) $areas
 }
 
-# Count this repository's open topics, worktrees and tasks, luvus's
-# workspaces, and Claude's live sessions per area against six.
+# Count this repository's open topics, worktrees, luvus tasks and luvus
+# workspaces, and Claude's live sessions per area, against six. Every count
+# but the sessions is this project's alone: another project has six of its own.
 def "main comb" [
   --json # Print the counts as JSON.
 ] {
@@ -324,7 +343,7 @@ def "main comb" [
   let trees = (worktrees)
   let open = ($branches | where not delivered | get name)
   let tasks = (open-tasks)
-  let spaces = (luvus-workspaces)
+  let spaces = (project-workspaces)
   let stray = (strays)
   let rows = [
     { collection: "open topics", count: ($open | length), members: $open }

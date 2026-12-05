@@ -27,7 +27,7 @@ const read_only = { readOnlyHint: true, openWorldHint: false }
 # Five tools, one per subcommand an agent should reach without a terminal.
 def tools [] {
   [
-    (tool comb "Count this repository's open topics (branches trunk does not hold yet), stray changes (jj changes no bookmark or workspace leads to), worktrees, open luvus tasks and workspaces, and Claude's live sessions per area, against the limit of six. Check it before starting a topic: a collection over six means finish, park or abandon one first. Returns JSON." { directory: $directory } $read_only)
+    (tool comb "Count this repository's open topics (branches trunk does not hold yet), stray changes (jj changes no bookmark or workspace leads to), worktrees, open luvus tasks and the luvus workspaces open in its checkouts, and Claude's live sessions per area, against the limit of six, which holds per project. Check it before starting a topic: a collection over six means finish, park or abandon one first. Returns JSON." { directory: $directory } $read_only)
     (tool prune "What trunk already holds: delivered branches with their worktrees, worktrees left on no branch at a delivered commit, and leases finished luvus tasks still hold. With yes: true, removes them and closes the luvus workspaces open on them, leaving any worktree with uncommitted work or in use." {
       directory: $directory
       yes: { type: boolean, description: "Remove them instead of listing them." }

@@ -82,7 +82,9 @@ moving between them is left and right. A topic's changes stack on one
 another, child above parent as `jj log` draws them, so `jj next` is up and
 `jj prev` is down. In goes from a change to what it touches; out goes from a
 working copy to the others, one per task. Each of the three holds six at
-most: six open topics, six changes to a topic, six working copies.
+most: six open topics, six changes to a topic, six working copies. The
+limits are per project: each repository has its own six topics, six tasks
+and six workspaces, whatever the others hold.
 
 ## While work is under way
 
@@ -93,8 +95,9 @@ repository:
 - `honeycomb comb` counts the open topics (branches trunk does not hold
   yet), the stray changes (in a Jujutsu repository, changes off trunk that no
   bookmark or workspace leads to, which no other count sees), the task
-  worktrees, the open luvus tasks and luvus's workspaces, and Claude's live
-  sessions in each area, and says which pass six.
+  worktrees, this repository's open luvus tasks and the luvus workspaces open
+  in any of its checkouts, and Claude's live sessions in each area, and says
+  which pass six. Another project's tasks and workspaces count only there.
 - `honeycomb prune` lists what trunk already holds: the delivered branches
   with their worktrees, worktrees left on no branch at a delivered commit,
   and leases that finished luvus tasks still hold. `--yes` removes them and
