@@ -15,6 +15,7 @@ import {
   wrapText,
 } from './core.js'
 import { createHoneycombEngine } from './engine.js'
+import { startHoneycombXR } from '../prototype/xr.js'
 import { createAreasPlugin } from './plugins/areas.js'
 import { createJjPlugin } from './plugins/jj.js'
 import { createLspPlugin } from './plugins/lsp.js'
@@ -770,6 +771,7 @@ export function registerHoneycombRocket(options = {}) {
 
       // Expose engine instance on host element for programmatic plugin registration & inspection
       host.engine = engine
+      let xrModes = [], xrMessage = '', xrBusy = false, xrSession = null, disposed = false
 
       const syncAndPaint = (f) => {
         const cur = f || engine.frame()
@@ -788,7 +790,7 @@ export function registerHoneycombRocket(options = {}) {
         else internals.states.delete('act')
 
         $.toast = cur.status
-        render({}, { frame: cur, hitKey })
+        render({}, { frame: cur, hitKey, xrModes, xrMessage, xrBusy })
       }
 
       const flashKey = (k) => {
@@ -801,6 +803,31 @@ export function registerHoneycombRocket(options = {}) {
       }
 
       const unsub = engine.subscribe((f) => syncAndPaint(f))
+      if (navigator.xr) {
+        Promise.all(['immersive-vr', 'immersive-ar'].map(async mode =>
+          await navigator.xr.isSessionSupported(mode).catch(() => false) ? mode : null
+        )).then(modes => {
+          xrModes = modes.filter(Boolean)
+          if (!disposed) syncAndPaint()
+        })
+      }
+      action('enterXR', async (_, mode) => {
+        if (xrBusy || !xrModes.includes(mode)) return
+        xrBusy = true
+        xrMessage = ''
+        try {
+          xrSession = await startHoneycombXR(mode, engine, () => {
+            xrBusy = false
+            xrSession = null
+            if (!disposed) syncAndPaint()
+          })
+          if (disposed) await xrSession.end()
+        } catch (error) {
+          xrBusy = false
+          xrMessage = 'XR unavailable · ' + error.message
+        }
+        if (!disposed) syncAndPaint()
+      })
 
       action('dir', (_, d) => { flashKey(DIR_KEY[d]); engine.dir(d) })
       action('inward', () => { flashKey('i'); engine.inward() })
@@ -829,6 +856,7 @@ export function registerHoneycombRocket(options = {}) {
       action('dragEnd', () => { drag = null })
 
       const onKeyDown = (evt) => {
+        if (xrBusy) return
         if (evt.ctrlKey || evt.metaKey || evt.altKey) return
         const tag = evt.target?.tagName
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
@@ -897,6 +925,8 @@ export function registerHoneycombRocket(options = {}) {
         window.removeEventListener('keydown', onKeyDown)
         clearTimeout(hitTimer)
         unsub()
+        disposed = true
+        xrSession?.end()
         engine.destroy()
       })
 
@@ -1153,6 +1183,8 @@ export function registerHoneycombRocket(options = {}) {
                 </button>
               `)}
             </div>
+            ${(live?.xrModes || []).map(mode => html`<button type="button" class="mini-btn" data-on:click="@enterXR('${mode}')">Enter ${mode === 'immersive-ar' ? 'AR' : 'VR'}</button>`)}
+            ${live?.xrMessage ? html`<span role="status">${live.xrMessage}</span>` : ''}
             <span class="census-pill ${frame.census.totalOver > 0 ? 'is-over' : ''}">
               ${frame.census.totalOver > 0 ? `Census · ${frame.census.totalOver} over 6` : 'Census · all ≤ 6 ✓'}
             </span>

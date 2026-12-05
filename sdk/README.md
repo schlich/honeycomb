@@ -55,6 +55,12 @@ const engine = createHoneycombEngine({ plugins: [myPlugin] })
 - Any petal or 3D axis neighbor whose `uri` uses another registered plugin's scheme (e.g. `area://nix/tasks/t-nix-1` → `jj://honeycomb/kqz1` → `lsp://honeycomb/fn:computeViews`) seamlessly hands off to that plugin and unwinds back across the portal when the user presses `o`.
 - Use `createHttpNuPlugin({ id, title, scheme, rootUri, baseUrl: '/api/plugin', eventsUrl: '/events' })` to connect a Nushell `http-nu` server implementing `GET /api/plugin/flower`, `GET /api/plugin/axes`, and `POST /api/plugin/execute`.
 
+## XR Views & Controls
+
+- When `navigator.xr` reports `immersive-vr` or `immersive-ar` support, `<honeycomb-nav>` shows **Enter VR** / **Enter AR** in its plugin bar. Both open [`prototype/xr.js`](../prototype/xr.js): a 1.6 m × 1.0 m panel world-locked 1.6 m ahead at eye height (passthrough stays visible in AR).
+- The panel mirrors the same engine frame as the 2D/3D shell: a header with plugin, topology and current mode (`NORMAL` / `SELECT` / `ACT`), the six ring seats (cube role labels in 3D), the centre seat, and Back, Hex / Cube, Verbs, Select (hex only), Exit XR and paging buttons.
+- Aim a controller or hand ray and trigger or pinch to press; the aimed button highlights. Keyboard input is ignored while a session runs, and ending the session (Exit XR or the system menu) returns to the page.
+
 ## Testing
 
 ```bash

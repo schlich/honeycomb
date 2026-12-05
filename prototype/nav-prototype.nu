@@ -293,6 +293,7 @@ def bundle-sdk [] {
     "sdk/plugins/lsp.js"
     "sdk/plugins/traces.js"
     "sdk/plugins/agents.js"
+    "prototype/xr.js"
     "sdk/rocket.js"
   ]
 
