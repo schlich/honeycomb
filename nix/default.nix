@@ -328,14 +328,14 @@ rec {
   # How many levels a tree needs to hold `count` leaves six to a cell.
   depth = count: if count <= limit then 1 else 1 + depth ((count + limit - 1) / limit);
 
-  # Compare a census ({ collection = count; }) with the recorded debt.
+  # Compare a comb ({ collection = count; }) with the recorded debt.
   # Nothing may pass six unless the baseline records it, and an entry that
   # is paid off must be removed. A recorded collection that grows only
   # warns, until its regrouping lands and removes the entry.
   audit =
-    { census, baseline }:
+    { comb, baseline }:
     let
-      over = lib.filterAttrs (_: count: count > limit) census;
+      over = lib.filterAttrs (_: count: count > limit) comb;
     in
     {
       new = removeAttrs over (builtins.attrNames baseline);

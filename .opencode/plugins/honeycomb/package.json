@@ -1,0 +1,7 @@
+{
+  "name": "honeycomb-opencode-plugin",
+  "private": true,
+  "description": "The Honeycomb OpenCode plugin. Zero runtime dependencies: OpenCode supplies solid-js, effect, and @opencode/*.",
+  "type": "module",
+  "license": "MIT"
+}

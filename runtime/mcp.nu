@@ -27,7 +27,7 @@ const read_only = { readOnlyHint: true, openWorldHint: false }
 # Five tools, one per subcommand an agent should reach without a terminal.
 def tools [] {
   [
-    (tool census "Count this repository's open topics (branches trunk does not hold yet), stray changes (jj changes no bookmark or workspace leads to), worktrees, open luvus tasks and workspaces, and Claude's live sessions per area, against the limit of six. Check it before starting a topic: a collection over six means finish, park or abandon one first. Returns JSON." { directory: $directory } $read_only)
+    (tool comb "Count this repository's open topics (branches trunk does not hold yet), stray changes (jj changes no bookmark or workspace leads to), worktrees, open luvus tasks and workspaces, and Claude's live sessions per area, against the limit of six. Check it before starting a topic: a collection over six means finish, park or abandon one first. Returns JSON." { directory: $directory } $read_only)
     (tool prune "What trunk already holds: delivered branches with their worktrees, worktrees left on no branch at a delivered commit, and leases finished luvus tasks still hold. With yes: true, removes them and closes the luvus workspaces open on them, leaving any worktree with uncommitted work or in use." {
       directory: $directory
       yes: { type: boolean, description: "Remove them instead of listing them." }
@@ -41,7 +41,7 @@ def tools [] {
 # The command line each tool runs.
 def command-for [name: string, arguments: record] {
   match $name {
-    census => [census --json]
+    comb => [comb --json]
     prune => (if ($arguments.yes? | default false) { [prune --yes] } else { [prune] })
     sessions => [sessions --json]
     sidebar => [sidebar]
@@ -77,7 +77,7 @@ def handle [message: record, start: string] {
         protocolVersion: ($params.protocolVersion? | default $protocol)
         capabilities: { tools: { listChanged: false } }
         serverInfo: { name: honeycomb, version: "1" }
-        instructions: "Honeycomb keeps every collection a person navigates to six members. Call `census` before starting a topic, workspace or worktree; when a count is over six, finish, park or abandon one first."
+        instructions: "Honeycomb keeps every collection a person navigates to six members. Call `comb` before starting a topic, workspace or worktree; when a count is over six, finish, park or abandon one first."
       }
     })
     ping => ({ result: {} })

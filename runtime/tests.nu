@@ -66,7 +66,7 @@ def mcp-tests [mcp: path, script: path, areas: path, home: path, expected_sessio
     { jsonrpc: "2.0", method: "notifications/initialized" }
     { jsonrpc: "2.0", id: 2, method: "tools/list" }
     { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: sessions, arguments: {} } }
-    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: census, arguments: { directory: ($home | path join nowhere) } } }
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: comb, arguments: { directory: ($home | path join nowhere) } } }
     { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: nope } }
     { jsonrpc: "2.0", id: 6, method: bogus }
   ] | each { to json --raw } | append "not json" | str join "\n"
@@ -78,7 +78,7 @@ def mcp-tests [mcp: path, script: path, areas: path, home: path, expected_sessio
   [
     (expect "each request gets one reply, a notification none" ($replies | get id) [1 2 3 4 5 6 null])
     (expect "initialize answers in the client's protocol version" (do $by_id 1).result.protocolVersion "2025-03-26")
-    (expect "the server offers five tools" ((do $by_id 2).result.tools | get name) [census prune sessions sidebar flower])
+    (expect "the server offers five tools" ((do $by_id 2).result.tools | get name) [comb prune sessions sidebar flower])
     (expect "only prune can change anything" ((do $by_id 2).result.tools | where not annotations.readOnlyHint | get name) [prune])
     (expect "the sessions tool returns what `honeycomb sessions --json` prints" [$sessions.isError ($sessions.content.0.text | from json)] [false $expected_sessions])
     (expect "a missing directory is a tool error" [(do $by_id 4).result.isError ((do $by_id 4).result.content.0.text | str starts-with "no such directory")] [true true])
@@ -88,7 +88,7 @@ def mcp-tests [mcp: path, script: path, areas: path, home: path, expected_sessio
   ] | flatten
 }
 
-# `census` and `prune` on a Git repository colocated with Jujutsu: a
+# `comb` and `prune` on a Git repository colocated with Jujutsu: a
 # delivered branch with its worktree, an open branch, worktrees left on no
 # branch at a delivered commit (one of them with uncommitted work), and a
 # change nothing points at.
@@ -133,17 +133,17 @@ def prune-tests [script: path, home: path] {
     do { cd $repo; ^jj new --quiet 'trunk()' o+e>| ignore }
   }
   let honeycomb = {|args: list<string>| do { cd $repo; ^nu --no-config-file $script ...$args | complete } }
-  let census = (do $honeycomb [census --json])
-  if $census.exit_code != 0 { print $census.stderr; return ["census runs in a jj repository"] }
-  let counted = ($census.stdout | from json)
+  let comb = (do $honeycomb [comb --json])
+  if $comb.exit_code != 0 { print $comb.stderr; return ["comb runs in a jj repository"] }
+  let counted = ($comb.stdout | from json)
   let count_of = {|name| $counted.collections | where collection == $name | get 0.count }
   let pruned = (do $honeycomb [prune --yes])
   if $pruned.exit_code != 0 { print $pruned.stderr; return ["prune --yes runs"] }
   let branches = (^git -C $repo branch --format "%(refname:short)" | lines)
   [
-    (expect "census counts the open branch as a topic" (do $count_of "open topics") 1)
-    (expect "census counts a change nothing points at" [(do $count_of "stray changes") ($counted.collections | where collection == "stray changes" | get 0.members.0 | str ends-with " stray")] [1 true])
-    (expect "census lists worktrees left on no branch at a delivered commit" ($counted.leftover_worktrees | each { path basename } | sort) [wt-dirty wt-left])
+    (expect "comb counts the open branch as a topic" (do $count_of "open topics") 1)
+    (expect "comb counts a change nothing points at" [(do $count_of "stray changes") ($counted.collections | where collection == "stray changes" | get 0.members.0 | str ends-with " stray")] [1 true])
+    (expect "comb lists worktrees left on no branch at a delivered commit" ($counted.leftover_worktrees | each { path basename } | sort) [wt-dirty wt-left])
     (expect "prune removes the delivered branch and keeps the open one" ($branches | sort) [main wip])
     (expect "prune removes the delivered worktrees, and only those" ([wt-done wt-left wt-wip wt-dirty] | each {|name| do $tree $name | path exists }) [false false true true])
     (expect "prune says why it kept a worktree" ($pruned.stdout | str contains "uncommitted work") true)

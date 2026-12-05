@@ -1,0 +1,385 @@
+/* Honeycomb panel in OpenCode's own palette where it publishes it. */
+.hc {
+  --hc-text: var(--v2-text-text-base, currentColor);
+  --hc-muted: var(--v2-text-text-muted, color-mix(in srgb, currentColor 58%, transparent));
+  --hc-bg: var(--v2-background-bg-base, transparent);
+  --hc-raised: var(--v2-background-bg-layer-01, color-mix(in srgb, currentColor 7%, transparent));
+  --hc-border: var(--v2-border-border-muted, color-mix(in srgb, currentColor 15%, transparent));
+  --hc-ok: var(--icon-success-base, #3fa46a);
+  --hc-warn: var(--icon-warning-base, #d29922);
+  --hc-error: var(--icon-critical-base, #d64545);
+  --hc-honey: var(--icon-warning-base, #d29922);
+  --hc-cell: color-mix(in srgb, var(--hc-text) 6%, var(--hc-bg));
+  --hc-cell-edge: color-mix(in srgb, var(--hc-text) 18%, transparent);
+  --hc-centre: color-mix(in srgb, var(--hc-honey) 18%, var(--hc-bg));
+  --hc-centre-edge: color-mix(in srgb, var(--hc-honey) 48%, transparent);
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--hc-text);
+  background: var(--hc-bg);
+  font-size: 13px;
+  outline: none;
+}
+
+.hc-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px 4px;
+}
+
+.hc-status {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.hc-muted {
+  color: var(--hc-muted);
+}
+
+.hc-tone-ok {
+  color: var(--hc-ok);
+}
+
+.hc-tone-warn {
+  color: var(--hc-warn);
+}
+
+.hc-tone-error {
+  color: var(--hc-error);
+}
+
+.hc-refresh {
+  border: 0;
+  background: none;
+  color: var(--hc-muted);
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1;
+}
+
+.hc-refresh:hover {
+  color: var(--hc-text);
+  background: var(--hc-raised);
+}
+
+.hc-tabs {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 8px 6px;
+  border-bottom: 1px solid var(--hc-border);
+}
+
+.hc-tab {
+  border: 0;
+  background: none;
+  color: var(--hc-muted);
+  padding: 2px 7px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hc-tab-on {
+  color: var(--hc-text);
+  background: var(--hc-raised);
+  font-weight: 600;
+}
+
+.hc-outward {
+  margin-left: auto;
+  border: 1px solid var(--hc-border);
+  background: none;
+  color: var(--hc-muted);
+  padding: 1px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.hc-outward:hover {
+  color: var(--hc-text);
+  border-color: var(--hc-honey);
+}
+
+.hc-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px 0;
+  font-size: 12px;
+  min-height: 20px;
+}
+
+.hc-crumb {
+  border: 0;
+  background: none;
+  color: var(--hc-muted);
+  padding: 0 2px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.hc-crumb:hover {
+  color: var(--hc-text);
+  text-decoration: underline;
+}
+
+.hc-crumb-current {
+  color: var(--hc-text);
+  font-weight: 600;
+}
+
+.hc-sep {
+  color: var(--hc-muted);
+  padding: 0 2px;
+}
+
+.hc-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.hc-flower-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 8px 12px 4px;
+  flex: 0 0 auto;
+}
+
+.hc-flower {
+  width: 100%;
+  max-width: 310px;
+  aspect-ratio: 5.5 / 5.3;
+  overflow: visible;
+  user-select: none;
+}
+
+.hc-cell polygon {
+  fill: var(--hc-cell);
+  stroke: var(--hc-cell-edge);
+  stroke-width: 0.035;
+  transition: stroke 120ms ease, fill 120ms ease;
+}
+
+.hc-cell-centre polygon {
+  fill: var(--hc-centre);
+  stroke: var(--hc-centre-edge);
+}
+
+.hc-cell-empty polygon {
+  fill: none;
+  stroke-dasharray: 0.07 0.07;
+  opacity: 0.35;
+}
+
+.hc-cell-over polygon {
+  stroke: var(--hc-error);
+  stroke-width: 0.075;
+}
+
+.hc-cell-warn polygon {
+  stroke: var(--hc-warn);
+  stroke-width: 0.06;
+}
+
+.hc-cell-dim {
+  opacity: 0.48;
+}
+
+.hc-cell-active {
+  cursor: pointer;
+}
+
+.hc-cell-active:hover polygon {
+  stroke: var(--hc-honey);
+  stroke-width: 0.075;
+  fill: color-mix(in srgb, var(--hc-honey) 14%, var(--hc-bg));
+}
+
+.hc-cell text {
+  fill: var(--hc-text);
+  text-anchor: middle;
+  font-family: inherit;
+  pointer-events: none;
+}
+
+.hc-cell .hc-label {
+  font-size: 0.21px;
+  font-weight: 600;
+}
+
+.hc-cell .hc-sub {
+  font-size: 0.155px;
+  fill: var(--hc-muted);
+}
+
+.hc-cell .hc-flag {
+  font-size: 0.15px;
+  font-weight: 700;
+  fill: var(--hc-error);
+}
+
+.hc-cell .hc-key {
+  font-family: var(--hc-mono, ui-monospace, monospace);
+  font-size: 0.14px;
+  font-weight: 600;
+  fill: var(--hc-muted);
+  opacity: 0.72;
+}
+
+.hc-cell-active:hover .hc-key {
+  fill: var(--hc-honey);
+  opacity: 1;
+}
+
+.hc-note {
+  margin: 2px 12px 6px;
+  font-size: 12px;
+  color: var(--hc-muted);
+  line-height: 1.35;
+}
+
+.hc-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 12px 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--hc-warn) 50%, transparent);
+  background: color-mix(in srgb, var(--hc-warn) 10%, var(--hc-bg));
+  font-size: 12px;
+}
+
+.hc-confirm-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.hc-btn {
+  border: 1px solid var(--hc-border);
+  background: var(--hc-raised);
+  color: var(--hc-text);
+  padding: 2px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+}
+
+.hc-btn:hover:not(:disabled) {
+  border-color: var(--hc-honey);
+}
+
+.hc-btn-primary {
+  background: var(--hc-honey);
+  border-color: var(--hc-honey);
+  color: #14110f;
+  font-weight: 600;
+}
+
+.hc-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hc-list {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px 8px;
+  gap: 2px;
+  font-family: var(--hc-mono, ui-monospace, monospace);
+  font-size: 12px;
+}
+
+.hc-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 0;
+  background: none;
+  color: var(--hc-text);
+  text-align: left;
+  font: inherit;
+  cursor: default;
+}
+
+.hc-row-click {
+  cursor: pointer;
+}
+
+.hc-row-click:hover {
+  background: var(--hc-raised);
+}
+
+.hc-row-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.hc-row-detail {
+  color: var(--hc-muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55%;
+}
+
+.hc-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 12px 8px;
+  border-top: 1px solid var(--hc-border);
+  font-size: 11px;
+}
+
+.hc-mode {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--hc-bg);
+  background: var(--hc-text);
+}
+
+.hc-mode-select {
+  background: var(--hc-honey);
+  color: #14110f;
+}
+
+.hc-mode-prompt {
+  color: var(--hc-muted);
+  background: var(--hc-raised);
+}
+
+.hc-hint {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}

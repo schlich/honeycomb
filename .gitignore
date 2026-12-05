@@ -1,2 +1,10 @@
 result
 result-*
+.devenv*
+.direnv/
+devenv.local.nix
+/opencode-gui/node_modules/
+/.opencode/plugins/honeycomb/node_modules/
+/.opencode/plugins/honeycomb/gui-experimental.cjs
+/opencode-http-nu/node_modules/
+/opencode-http-nu/dist/
